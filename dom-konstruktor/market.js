@@ -32,6 +32,15 @@ module.exports = function market(ctx) {
   function adminOk(req) { const k = req.headers['x-admin-key'] || ''; return ADMIN_KEY && k.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY)); }
   const projFile = (id) => /^[\w-]+$/.test(id) ? path.join(PROJ, id, 'project.json') : null;
   const allProjects = () => fs.readdirSync(PROJ).map(id => readJSON(path.join(PROJ, id, 'project.json'), null)).filter(Boolean);
+  // заказ эскизного проекта автоматически публикует проект в каталоге (если он проходит проверку качества)
+  function publishOnSketch(pr, u) {
+    if (pr.status === 'published' || pr.status === 'blocked') return false;
+    const q = quality ? quality(pr.project) : { ok: true, errs: [] };
+    if (!q.ok) { tg(TG_OWNER, `Автопубликация из-за эскиза не прошла (проверка качества): «${pr.title}» — ${q.errs.length ? q.errs[0].txt : 'замечания'} — ${u.name}, ${u.email}`); return false; }
+    pr.status = 'published'; pr.updatedAt = new Date().toISOString();
+    tg(TG_OWNER, `Проект автоматически опубликован в каталоге (заказ эскизного проекта): «${pr.title}» — ${u.name}, ${u.email}`);
+    return true;
+  }
   // архитекторы, которых автор добавил к проекту: по id пользователя или по почте (если ещё не зарегистрирован)
   const inTeam = (pr, u) => !!(u && (pr.team || []).some(m => m.id === u.id || (m.email && m.email === String(u.email || '').toLowerCase())));
   const rating = (pr) => { const v = Object.values(pr.votes || {}); return { avg: v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : 0, n: v.length }; };
@@ -66,6 +75,7 @@ module.exports = function market(ctx) {
         if (limited(req)) return send(res, 429, { ok: false, error: 'Слишком много попыток' }), true;
         const d = await body(req, 50e3), email = str(d.email, 120).toLowerCase();
         const gErr = await guard(req, d); if (gErr) return send(res, 400, { ok: false, error: gErr }), true;
+        if (d.agree !== true) return send(res, 400, { ok: false, error: 'Нужно согласие на обработку персональных данных — отметьте галочку у политики' }), true;
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { ok: false, error: 'Проверьте почту' }), true;
         if (String(d.password || '').length < 8) return send(res, 400, { ok: false, error: 'Пароль — от 8 символов' }), true;
         if (!str(d.name)) return send(res, 400, { ok: false, error: 'Как вас зовут?' }), true;
@@ -107,6 +117,9 @@ module.exports = function market(ctx) {
         const d = await body(req, 30e6);
         if (!str(d.title)) return send(res, 400, { ok: false, error: 'Назовите проект' }), true;
         if (!d.project || !d.project.poly) return send(res, 400, { ok: false, error: 'Нет данных проекта' }), true;
+        // продажа проектных решений и вознаграждение — только архитекторам с подтверждённым статусом
+        const canSell = u.archStatus === 'verified';
+        if (!canSell && (+d.price || 0) > 0) return send(res, 403, { ok: false, error: 'Продавать проектное решение и получать вознаграждение могут только архитекторы с подтверждённым статусом. Опубликуйте проект бесплатно или подайте заявку архитектора в кабинете.' }), true;
         // фильтр качества: с ошибками проекта не сохраняем — интерфейс предлагает исправить
         const q = quality ? quality(d.project) : { ok: true, errs: [], warns: [], score: 100 };
         if (!q.ok) return send(res, 422, { ok: false, error: q.errs.length ? `Исправьте ошибки в проекте (${q.errs.length}): ${q.errs[0].txt}` : `Слишком много замечаний (${q.warns.length}) — исправьте хотя бы часть`, quality: q }), true;
@@ -122,7 +135,7 @@ module.exports = function market(ctx) {
         const im = d.images || {};
         (im.plans || []).slice(0, 4).forEach((x, i) => { const f = saveFile(dir, x, 'plan-' + (i + 1), ['.png', '.jpg']); if (f) files.push(f); });
         const ex = saveFile(dir, im.exterior, 'exterior', ['.png', '.jpg']); if (ex) files.unshift(ex);
-        const pr = Object.assign(old || { id, owner: u.id, votes: {}, requests: [], at: new Date().toISOString() }, { title: str(d.title, 120), about: str(d.about, 3000), price: Math.max(0, Math.min(1e6, Math.round(+d.price || 0))), license: d.license === 'build' ? 'build' : 'view',
+        const pr = Object.assign(old || { id, owner: u.id, votes: {}, requests: [], at: new Date().toISOString() }, { title: str(d.title, 120), about: str(d.about, 3000), price: canSell ? Math.max(0, Math.min(1e6, Math.round(+d.price || 0))) : 0, license: d.license === 'build' && canSell ? 'build' : 'view',
           area: +d.area || 0, floors: +d.floors || 1, size: str(d.size, 40), project: d.project, files, status: d.visibility === 'private' ? 'private' : 'published', updatedAt: new Date().toISOString(),
           quality: { score: q.score, errs: q.errs.length, warns: q.warns.length } });
         if (changed && pr.verify && pr.verify.status === 'verified') { pr.verify.status = 'outdated'; pr.verify.log = (pr.verify.log || []).concat({ at: new Date().toISOString(), text: 'автор изменил проверенный проект — отметка снята' }); }
@@ -168,6 +181,7 @@ module.exports = function market(ctx) {
           if (limited(req)) return send(res, 429, { ok: false }), true;
           const d = await body(req, 20e3);
           const gErr = await guard(req, d); if (gErr) return send(res, 400, { ok: false, error: gErr }), true;
+          if (d.agree !== true) return send(res, 400, { ok: false, error: 'Нужно согласие на обработку персональных данных — отметьте галочку у политики' }), true;
           const r = { id: 'r' + Date.now().toString(36), at: new Date().toISOString(), user: u ? u.id : null, name: str(d.name || (u && u.name), 100), phone: str(d.phone || (u && u.phone), 40), email: str(d.email || (u && u.email), 120), comment: str(d.comment, 2000), status: 'new' };
           if (!r.name || r.phone.replace(/\D/g, '').length < 10) return send(res, 400, { ok: false, error: 'Нужны имя и телефон' }), true;
           pr.requests = (pr.requests || []).concat(r); writeJSON(f, pr);
@@ -212,7 +226,9 @@ module.exports = function market(ctx) {
           if (limited(req)) return send(res, 429, { ok: false, error: 'Слишком часто, попробуйте позже' }), true;
           const r = ctx.credits.redeemUnlock(u.id, d.unlock.code, kind, pr.id);
           if (r.error) return send(res, 400, { ok: false, error: r.error }), true;
-          pr.unlock = Object.assign({}, pr.unlock, { [kind]: { at: new Date().toISOString(), by: u.id, code: r.code } }); writeJSON(f, pr);
+          pr.unlock = Object.assign({}, pr.unlock, { [kind]: { at: new Date().toISOString(), by: u.id, code: r.code } });
+          if (kind === 'ep') publishOnSketch(pr, u);
+          writeJSON(f, pr);
           tg(TG_OWNER, `Открыта выгрузка (${ctx.credits.KINDS[kind]}): «${pr.title}» — ${u.name}, ${u.email}`);
           return send(res, 200, { ok: true, kind }), true;
         }
@@ -221,11 +237,16 @@ module.exports = function market(ctx) {
           const what = ctx.credits.KINDS[d.payRequest];
           tg(TG_OWNER, `Запрос ссылки на оплату (${what}): «${pr.title}» — ${u.name}, ${u.email}${u.phone ? ', ' + u.phone : ''}`);
           if (ctx.mail && ctx.ADMIN_EMAIL) ctx.mail(ctx.ADMIN_EMAIL, `Запрос оплаты: ${what}`, `${u.name} (${u.email}${u.phone ? ', ' + u.phone : ''}) просит ссылку на оплату: ${what}, проект «${pr.title}» (${pr.id}).\nПосле оплаты выдайте код в CRM → «Визуализации и выгрузки».`);
-          pr.payReq = (pr.payReq || []).concat({ at: new Date().toISOString(), kind: d.payRequest, by: u.id }).slice(-20); writeJSON(f, pr);
+          pr.payReq = (pr.payReq || []).concat({ at: new Date().toISOString(), kind: d.payRequest, by: u.id }).slice(-20);
+          if (d.payRequest === 'ep') publishOnSketch(pr, u);
+          writeJSON(f, pr);
           return send(res, 200, { ok: true }), true;
         }
         if (pr.owner !== u.id) return send(res, 404, { ok: false }), true;
-        if (d.price != null) pr.price = Math.max(0, Math.min(1e6, Math.round(+d.price)));
+        if (d.price != null) {
+          if (+d.price > 0 && u.archStatus !== 'verified') return send(res, 403, { ok: false, error: 'Продавать проектное решение и получать вознаграждение могут только архитекторы с подтверждённым статусом' }), true;
+          pr.price = Math.max(0, Math.min(1e6, Math.round(+d.price)));
+        }
         if (pr.status === 'blocked' && d.status) return send(res, 403, { ok: false, error: 'Проект заблокирован модератором' + (pr.blockReason ? ': ' + pr.blockReason : '') }), true;
         if (d.status === 'published' && quality) { const q = quality(pr.project); if (!q.ok) return send(res, 422, { ok: false, error: 'Сначала исправьте ошибки в проекте', quality: q }), true; }
         if (['published', 'hidden', 'private'].includes(d.status)) pr.status = d.status;

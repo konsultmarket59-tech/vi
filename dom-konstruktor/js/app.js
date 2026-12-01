@@ -655,6 +655,7 @@ function bindCatalog() {
   $('#joinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target, fd = new FormData(f), d = Object.fromEntries(fd.entries());
+    if (!f.agree.checked) { $('#jErr').textContent = 'Нужно согласие: оферта, политика обработки персональных данных'; return; }
     d.materials = fd.getAll('mat'); delete d.mat; delete d.website; delete d['smart-token'];
     d.regions = (d.regions || '').split(',').map(s => s.trim()).filter(Boolean);
     const miss = ['name', 'city', 'phone', 'email'].filter(k => !String(d[k] || '').trim());
@@ -743,7 +744,7 @@ async function submit() {
   const lbl = $('#lNext').textContent; $('#lNext').disabled = true; $('#lNext').textContent = 'Отправляю…';
   const ans = Object.assign({}, A);
   const payload = {
-    answers: ans, brief: DK.brief(result.p), changes: result.ch, notes: result.notes, estimate: result.est,
+    answers: ans, agree: !!$('#lAgree').checked, brief: DK.brief(result.p), changes: result.ch, notes: result.notes, estimate: result.est,
     project: result.p, images: result.images, page: location.href, at: new Date().toISOString(),
   };
   const r = await DK.sendLead(payload);

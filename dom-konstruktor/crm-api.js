@@ -103,6 +103,7 @@ module.exports = function crm(ctx) {
         if (limited(req)) return send(res, 429, { ok: false, error: 'Слишком много попыток' }), true;
         const d = await body(req, 100e3), email = str(d.email, 120).toLowerCase();
         const gErr = await guard(req, d); if (gErr) return send(res, 400, { ok: false, error: gErr }), true;
+        if (d.agree !== true) return send(res, 400, { ok: false, error: 'Нужно согласие на обработку персональных данных — отметьте галочку у политики' }), true;
         if (!str(d.name) || !str(d.city) || !str(d.phone)) return send(res, 400, { ok: false, error: 'Заполните название, город и телефон' }), true;
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { ok: false, error: 'Проверьте почту' }), true;
         if (String(d.password || '').length < 8) return send(res, 400, { ok: false, error: 'Пароль — от 8 символов' }), true;

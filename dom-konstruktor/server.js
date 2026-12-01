@@ -89,6 +89,8 @@ async function lead(req, res) {
   let d;
   try { d = await body(req, 25e6); } catch (e) { return send(res, 400, { ok: false, error: 'bad body' }); }
   const gErr = await guard(req, d); if (gErr) return send(res, 400, { ok: false, error: gErr });
+  // согласие на обработку персональных данных — обязательное (152-ФЗ, ст. 9)
+  if (d.agree !== true) return send(res, 400, { ok: false, error: 'Нужно согласие на обработку персональных данных — отметьте галочку у политики' });
   const a = d.answers || {};
   if (!str(a.name) || str(a.phone).replace(/\D/g, '').length < 10) return send(res, 400, { ok: false, error: 'Нужны имя и телефон' });
   const day = new Date().toISOString().slice(2, 10).replace(/-/g, '');
@@ -130,6 +132,7 @@ async function register(req, res) {
   if (limited(req)) return send(res, 429, { ok: false });
   let d; try { d = await body(req, 100e3); } catch (e) { return send(res, 400, { ok: false }); }
   const gErr = await guard(req, d); if (gErr) return send(res, 400, { ok: false, error: gErr });
+  if (d.agree !== true) return send(res, 400, { ok: false, error: 'Нужно согласие на обработку персональных данных — отметьте галочку у политики' });
   if (!str(d.name) || !str(d.city) || !str(d.phone) || !str(d.email)) return send(res, 400, { ok: false, error: 'Заполните обязательные поля' });
   if (d.inn && !/^\d{10}(\d{2})?$/.test(String(d.inn))) return send(res, 400, { ok: false, error: 'ИНН' });
   const list = readJSON(companiesFile, []);

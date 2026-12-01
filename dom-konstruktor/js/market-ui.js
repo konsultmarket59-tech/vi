@@ -77,11 +77,11 @@ function bindAuth() {
         const banks = f.accr.value === 'yes' ? $$('#aBanks input:checked').map(i => i.value) : [];
         if (f.accr.value === 'yes' && !banks.length) throw new Error('Отметьте банки, в которых есть аккредитация');
         const g = await DK.guard.data(f);
-        const r = await api('/api/company/register', { ...g, name: f.company.value, contact: f.name.value, inn: f.inn.value, cities, banks, escrow: f.escrow.checked, email: f.email.value, phone: f.phone.value, city: f.city.value, password: f.password.value });
+        const r = await api('/api/company/register', { ...g, agree: f.agree.checked, name: f.company.value, contact: f.name.value, inn: f.inn.value, cities, banks, escrow: f.escrow.checked, email: f.email.value, phone: f.phone.value, city: f.city.value, password: f.password.value });
         setToken(r.token); user = r.user; $('#authDlg').close(); paintHeader(); afterAuth = null; DK.goPage('company'); return;
       }
       const g = await DK.guard.data(f);
-      const r = await api('/api/auth/register', { ...g, name: f.name.value, email: f.email.value, phone: f.phone.value, city: f.city.value, password: f.password.value });
+      const r = await api('/api/auth/register', { ...g, agree: f.agree.checked, name: f.name.value, email: f.email.value, phone: f.phone.value, city: f.city.value, password: f.password.value });
       setToken(r.token); user = r.user;
       if (f.arch.checked) {
         const files = await fileData(f.docs);
@@ -101,7 +101,7 @@ const VBADGE = () => `<span class="verified" title="Планировку про�
 const VSTATUS = { requested: 'заявка принята, ждёт оплаты', paid: 'оплачено, скоро возьмём в работу', in_work: 'архитектор и инженер проверяют проект', verified: 'проверено', rejected: 'отклонено — менеджер расскажет, что поправить', outdated: 'проект изменён после проверки — отметка снята', none: 'отметка снята' };
 
 /* ---------- публикация и сохранение в кабинет: сначала фильтр качества ---------- */
-let pubVis = 'published';
+let pubVis = 'published', pubArch = false;
 const qLi = (lv, c) => `<li class="${lv}">${esc(c.txt)}${c.fid ? `<button type="button" data-fid="${esc(c.fid)}">показать</button>` : ''}</li>`;
 function qualityBox(q) {
   const el = $('#pubQ'); el.hidden = false; el.className = 'qbox' + (q.ok ? ' ok' : '');
@@ -122,6 +122,9 @@ function setVis(v) {
 async function openPublish(vis) {
   if (!user) { openAuth(() => openPublish(vis), 'reg'); return; }
   const P = DK.appApi.project(), A = DK.areas(P);
+  // продажа проектного решения и вознаграждение — только архитекторам с подтверждённым статусом
+  pubArch = user.archStatus === 'verified';
+  $('#pubSell').hidden = !pubArch; $('#pubSellNote').hidden = pubArch;
   const f = $('#pubForm'); f.reset(); f.title.value = P.cloudTitle || (P.name && P.name !== 'Мой дом' ? P.name : `Дом ${DK.fmtA(A.total)} м²`);
   $('#pErr').textContent = ''; $('#pubInfo').textContent = `${DK.fmtA(A.total)} м², ${DK.floorsOf(P).length} эт., ${DK.fmtM(A.outW)} × ${DK.fmtM(A.outD)} м${P.cloudId ? ' · обновит сохранённый проект' : ''}`;
   setVis(typeof vis === 'string' ? vis : 'published');
@@ -139,7 +142,7 @@ function bindPublish() {
     const btn = $('button[type=submit]', f), label = btn.textContent; btn.disabled = true; btn.textContent = 'Сохраняю…';
     try {
       const p = DK.appApi.project(), A = DK.areas(p), imgs = await DK.appApi.images();
-      const r = await api('/api/projects', { id: p.cloudId || undefined, visibility: pubVis, title: f.title.value, about: f.about.value, price: +f.price.value || 0, license: f.license.value, project: p, images: imgs, verify: f.verify.checked,
+      const r = await api('/api/projects', { id: p.cloudId || undefined, visibility: pubVis, title: f.title.value, about: f.about.value, price: pubArch ? +f.price.value || 0 : 0, license: pubArch ? f.license.value : 'view', project: p, images: imgs, verify: f.verify.checked,
         area: Math.round(A.total * 10) / 10, floors: DK.floorsOf(p).length, size: `${DK.fmtM(A.outW)} × ${DK.fmtM(A.outD)} м` });
       DK.appApi.setCloud(r.id, f.title.value);
       $('#pubDlg').close();
@@ -174,6 +177,7 @@ async function openProject(id) {
   const base = (DK.CONFIG.api || '') + `/api/projects/${x.id}/file/`;
   $('#prBody').innerHTML = `<header><div><h2>${esc(x.title)} ${isVer(x) ? VBADGE() : ''}</h2><div class="muted">${DK.fmtA(x.area)} м² · ${x.floors} эт. · ${esc(x.size || '')} · ${esc(x.author.name)} ${archBadge(x.author)}</div></div><button class="x" type="button" data-close aria-label="Закрыть">×</button></header>
     <div class="gal">${x.files.map(f => `<img src="${base}${esc(f)}" alt="">`).join('')}</div>
+    <div class="box"><b>Проектное решение — эскиз</b><span>Данное проектное решение создано автоматизированной системой. Оно не является руководством к строительству и может использоваться только как эскиз: требует тщательной архитектурной и инженерной проработки.</span></div>
     ${x.about ? `<p>${esc(x.about)}</p>` : ''}
     ${isVer(x) ? `<div class="box vbox">${DK.icon ? DK.icon('badge-check', 20) : ''}<div><b>Проверено платформой</b><span>Архитектор и инженер «Логики Дома» проверили планировку и конструктив${x.verify.fixed ? ' и внесли исправления' : ''}.</span></div></div>` : ''}
     <div class="row">${stars(x.rating.avg, x.id, true)}<span class="muted" id="prRate">${x.rating.n ? x.rating.avg.toFixed(1) + ' из 5 · оценок: ' + x.rating.n : 'Оцените проект'}</span></div>
@@ -181,6 +185,7 @@ async function openProject(id) {
     <div class="nav">${x.project ? '<button class="btn" id="prOpen">Открыть в конструкторе</button>' : '<span class="muted">Файл проекта откроется после оплаты.</span>'}<button class="btn gold" id="prReq">${x.price ? 'Запросить эскизный проект' : 'Связаться с автором'}</button></div>
     <form id="prForm" class="q" data-guard hidden>${DK.guard.trap}<div class="row2"><label class="fld">Имя<input name="name" value="${esc(user ? user.name : '')}" required></label><label class="fld">Телефон<input name="phone" type="tel" value="${esc(user ? user.phone : '')}" required></label></div>
       <label class="fld">Что доработать<textarea name="comment" rows="2" placeholder="Например: добавить гараж, сделать 3 спальни"></textarea></label>
+      <label class="chk"><input type="checkbox" name="agree"><span>Даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a>, принимаю <a href="/politika/" target="_blank">политику обработки персональных данных</a></span></label>
       <div class="nav"><span class="err-t" id="prErr"></span><button class="btn primary" type="submit">Отправить запрос</button></div></form>`;
   $('#prDlg').showModal();
   $('[data-close]', $('#prBody')).onclick = () => $('#prDlg').close();
@@ -195,7 +200,8 @@ async function openProject(id) {
   $('#prReq').onclick = () => { $('#prForm').hidden = false; };
   $('#prForm').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target;
-    try { const g = await DK.guard.data(f); await api(`/api/projects/${id}/request`, { ...g, name: f.name.value, phone: f.phone.value, comment: f.comment.value }); f.innerHTML = '<div class="box"><b>Запрос отправлен</b><span>Менеджер площадки свяжется с вами, согласует оплату и передачу эскизного проекта.</span></div>'; }
+    if (!f.agree.checked) { $('#prErr').textContent = 'Нужно согласие на обработку персональных данных'; return; }
+    try { const g = await DK.guard.data(f); await api(`/api/projects/${id}/request`, { ...g, agree: true, name: f.name.value, phone: f.phone.value, comment: f.comment.value }); f.innerHTML = '<div class="box"><b>Запрос отправлен</b><span>Менеджер площадки свяжется с вами, согласует оплату и передачу эскизного проекта.</span></div>'; }
     catch (er) { $('#prErr').textContent = er.message; }
   };
 }
@@ -232,6 +238,7 @@ function openPay(kind, x, after) {
     ${ep && x.mine !== false ? '<button type="button" class="btn sm ghost" id="payPreview">Посмотреть листы своего проекта (с отметкой «Образец»)</button>' : ''}
     <div class="pay-steps"><div><b>1</b><span>${S.url ? `<a class="btn primary" href="${esc(S.url)}" target="_blank" rel="noopener">Оплатить ${price}</a>` : '<button type="button" class="btn primary" id="payAsk">Получить ссылку на оплату</button>'}<small class="muted">${S.url ? 'Оплата на странице банка, чек придёт на почту.' : 'Менеджер пришлёт ссылку на оплату на вашу почту.'}</small></span></div>
       <div><b>2</b><span>Код придёт на почту — введите его:<span class="row"><input id="payCode" placeholder="LD-XXXX-XXXX" autocomplete="off"><button type="button" class="btn" id="payGo">Открыть выгрузку</button></span><span class="err-t" id="payErr"></span></span></div></div>
+    ${ep ? '<p class="muted" style="margin:10px 0 0">Проектное решение создано автоматизированной системой и является эскизом — не руководством к строительству: требует архитектурной и инженерной проработки.</p>' : ''}
   </form>`;
   d.showModal();
   $$('.pay-g img', d).forEach(im => im.onclick = () => window.open(im.src, '_blank'));
@@ -306,7 +313,7 @@ async function renderCab() {
         ${x.status !== 'blocked' && (!x.verify || ['rejected', 'outdated', 'none'].includes(x.verify.status)) ? `<button class="btn sm" data-verify="${esc(x.id)}">Заказать — ${vp}</button>` : ''}</div>
       <div class="sub"><span class="lbl">Архитектор</span>${(x.team || []).map(m => `<span class="chip">${esc(m.name)}${m.pending ? ' · ждёт регистрации' : ''}<button type="button" data-unteam="${esc(x.id)}" data-k="${esc(m.key)}" aria-label="Убрать">×</button></span>`).join('') || '<span class="muted">не добавлен</span>'}
         <button class="btn sm ghost" data-team="${esc(x.id)}" data-t="${esc(x.title)}">Добавить архитектора</button></div>
-      ${x.status === 'blocked' ? '' : `<div class="sub"><span class="lbl">Цена в каталоге</span><input type="number" data-price="${esc(x.id)}" value="${x.price}" step="500" min="0" aria-label="Цена, ₽"> ₽ <span class="muted">0 — бесплатно</span></div>`}
+      ${x.status === 'blocked' ? '' : user.archStatus === 'verified' ? `<div class="sub"><span class="lbl">Цена в каталоге</span><input type="number" data-price="${esc(x.id)}" value="${x.price}" step="500" min="0" aria-label="Цена, ₽"> ₽ <span class="muted">0 — бесплатно</span></div>` : `<div class="sub"><span class="lbl">Цена в каталоге</span><span class="muted">бесплатно · продажа проектных решений и вознаграждение — только для архитекторов с подтверждённым статусом</span></div>`}
       <div class="sub"><span class="lbl">Запросы</span>${x.requests.length ? x.requests.map(r => `${esc(r.name)} — ${new Date(r.at).toLocaleDateString('ru-RU')}`).join('; ') : '<span class="muted">пока нет</span>'}</div>
     </article>`;
   const shared = (x) => `<article class="mine"><div class="row between"><b class="mt">${esc(x.title)}</b>${isVer(x) ? VBADGE() : ''}</div>

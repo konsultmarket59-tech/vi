@@ -67,7 +67,7 @@ module.exports = function pages(ctx) {
     <p>${esc(S.footerNote || '— технологичная платформа для выбора проектов, настройки и поиска проверенных подрядчиков.')}</p>${soc ? `<div class="soc">${soc}</div>` : ''}</div>
   <div><h4>Сервис</h4><a href="/">Конструктор дома</a><a href="/uslugi/podbor-stroitelnoj-kompanii/">Подбор подрядчика</a><a href="/uslugi/eskiznyj-proekt/">Эскизный проект</a><a href="/uslugi/raschet-stoimosti-doma/">Расчёт стоимости</a><a href="/proekty/">Каталог проектов</a></div>
   <div><h4>Компаниям</h4><a href="/uslugi/dlya-stroitelnyh-kompanij/">Заявки для подрядчиков</a><a href="/#company">Кабинет компании</a><a href="/#join">Регистрация исполнителя</a><a href="/#cab">Архитекторам</a></div>
-  <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы</a><a href="/kontakty/">Контакты</a>${extra.map(r => `<a href="${r.path}">${esc(r.name || r.title)}</a>`).join('')}<a href="/politika/">Политика обработки данных</a></div>
+  <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы</a><a href="/kontakty/">Контакты</a>${extra.map(r => `<a href="${r.path}">${esc(r.name || r.title)}</a>`).join('')}<a href="/politika/">Политика обработки персональных данных</a><a href="/dokumenty/oferta-programma-rekomendacij/">Публичная оферта — Программа рекомендаций</a></div>
   <div><h4>Контакты</h4>${S.phone ? `<a href="tel:${esc(S.phone.replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}<span>${esc(S.city)}</span>${S.address ? `<span>${esc(S.address)}</span>` : ''}${S.hours ? `<span>${esc(S.hours)}</span>` : ''}</div>
 </div><div class="foot-legal">© ${new Date().getFullYear()} ${esc(S.legal && S.legal !== BRAND ? S.legal + ' · ' + BRAND : BRAND)}${S.inn ? ', ИНН ' + esc(S.inn) : ''}. Расчёты на сайте — предварительные и не заменяют проект. Пролёты, котельная и отступы проверяются упрощённо.</div></footer>`;
   }
@@ -197,6 +197,8 @@ ${r.lead ? `<p class="lead">${esc(r.lead)}</p>` : ''}${blocksHtml(r)}</article>$
 ${others.length ? `<section class="more-sec"><h2>Читайте также</h2><div class="cards">${others.map(postCard).join('')}</div></section>` : ''}` });
     }
     // обычная страница: «О нас», контакты, политика и новые страницы из CMS
+    // в политике токен [[SITE]] — адрес сайта для публикации (canonical-домен или запрос)
+    if (r.path === '/politika/') r = Object.assign({}, r, { blocks: (r.blocks || []).map(x => x.t === 'text' ? Object.assign({}, x, { html: String(x.html || '').split('[[SITE]]').join(b + '/') }) : x) });
     const items = [['Главная', '/'], [r.name || r.title, r.path]];
     const kindLd = r.path === '/o-nas/' ? { '@type': 'AboutPage', name: r.title, url: b + r.path, about: { '@id': b + '/#org' } } : r.path === '/kontakty/' ? { '@type': 'ContactPage', url: b + r.path, about: { '@id': b + '/#org' } } : { '@type': 'WebPage', name: r.title, url: b + r.path, dateModified: day(r) };
     return page(req, r, { cur: r.path.replace(/\//g, ''), draft, ld: [crumbs(b, items), kindLd], body: `<article class="article">${head(items, r)}${blocksHtml(r)}</article>${r.path === '/politika/' ? '' : ctaOf(r)}` });
@@ -211,6 +213,9 @@ ${others.length ? `<section class="more-sec"><h2>Читайте также</h2><
   }
   const verified = (pr) => !!(pr.verify && pr.verify.status === 'verified');
   const VERIFIED = `<span class="verified" title="Планировку проверили архитектор и инженер платформы и при необходимости исправили">${ic('badge-check', 16)}Проверено</span>`;
+  // дисклеймер на каждом проектном материале: проекты собирает автоматизированная система
+  const DISCLAIMER = 'Данное проектное решение создано автоматизированной системой. Оно не является руководством к строительству и может использоваться только как эскиз: требует тщательной архитектурной и инженерной проработки.';
+  const disclaimerBox = (t) => `<div class="vbox">${ic('triangle-alert', 18)}<div><b>Проектное решение — эскиз</b><small>${esc(t || DISCLAIMER)}</small></div></div>`;
   const rating = (pr) => { const v = Object.values(pr.votes || {}); return { avg: v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : 0, n: v.length }; };
   const cover = (pr) => { const f = (pr.files || []).find(x => x.startsWith('exterior')) || (pr.files || [])[0]; return f ? `/api/projects/${pr.id}/file/${f}` : ''; };
   const money = (v) => v ? Number(v).toLocaleString('ru-RU') + ' ₽' : 'бесплатно';
@@ -250,6 +255,7 @@ ${rt.n ? `<div class="rating"><b>${rt.avg.toFixed(1)}</b> <span class="stars">�
     return page(req, r, { cur: 'proekty', wide: true, ld: [crumbs(b, items), prod],
       body: `${crumbHtml(items)}<div class="proj-head"><h1>${esc(pr.title)}</h1>${verified(pr) ? VERIFIED : ''}${pr.boost ? '<span class="badge navy">Популярный</span>' : ''}</div>
 <p class="meta">${esc(au.name)}${au.arch ? ' · архитектор' : ''}${rt.n ? ` · <b>${rt.avg.toFixed(1)}</b> <span class="stars">★</span> ${rt.n} ${rt.n % 10 === 1 && rt.n % 100 !== 11 ? 'оценка' : 'оценок'}` : ''}</p>
+${disclaimerBox()}
 <div class="proj-grid"><div class="proj-main">
 ${imgs.length ? `<figure class="proj-hero"><img src="${esc(imgs[0])}" alt="${esc(pr.title)} — ${imgs[0].includes('exterior') ? 'вид снаружи' : 'план этажа'}"></figure>${imgs.length > 1 ? `<div class="proj-thumbs">${imgs.slice(1).map((u, i) => `<a href="${esc(u)}"><img src="${esc(u)}" alt="${esc(pr.title)} — план ${i + 1} этажа" loading="lazy"></a>`).join('')}</div>` : ''}` : ''}
 <div class="tiles">${tile('ruler', 'Площадь помещений', DKfmt(pr.area) + ' м²')}${tile('layers', 'Этажей', pr.floors)}${f && f.sum[0] ? tile('bed-double', f.sum[0].t[0].toUpperCase() + f.sum[0].t.slice(1), f.sum[0].n) : ''}${pr.size ? tile('maximize', 'Габариты', esc(pr.size)) : ''}</div>

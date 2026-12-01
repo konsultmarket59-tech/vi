@@ -10,6 +10,8 @@ const FD = (w, sz) => `${w} ${sz}px Manrope, system-ui, sans-serif`, FB = (w, sz
 const FRAME = { l: 20 * MM, t: 5 * MM, r: 5 * MM, b: 5 * MM }; // рамка: слева 20 мм под подшивку, остальные 5 мм
 const COLR = 95 * MM; // правая колонка листа плана
 const BRAND = { logo: "brand/logo-horizontal.svg", mark: "brand/mark.png" };
+// дисклеймер на каждом материале: проектные решения собирает автоматизированная система
+const DISC_SHORT = 'Проектное решение создано автоматизированной системой. Не является руководством к строительству: это эскиз, требует тщательной архитектурной и инженерной проработки.';
 const imgCache = {};
 const asset = (u) => imgCache[u] || (imgCache[u] = loadImg(u).catch(() => null));
 /* иконка Lucide для холста: SVG → картинка */
@@ -89,15 +91,19 @@ DK.shotWithExplication = async function (url, p, fids, side) {
   groups.forEach(g => { if (groups.length > 1 || fids.length > 1) rows.push({ head: g.title }); g.rooms.forEach(r => rows.push(r)); });
   rows.push({ total: true, area: groups.reduce((a, g) => a + g.total, 0) });
   const perks = side ? DK.planPerks(p).slice(0, 5) : [];
-  c.width = img.width + extra; c.height = Math.max(img.height, side ? 60 * s + rows.length * 25 * s + perks.length * 46 * s + 160 * s : 0);
+  const stripH = 22 * s; // нижняя строка-дисклеймер
+  c.width = img.width + extra; c.height = Math.max(img.height, side ? 60 * s + rows.length * 25 * s + perks.length * 46 * s + 160 * s : 0) + stripH;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
+  // дисклеймер: автоматизированная система, эскиз — не руководство к строительству
+  g.fillStyle = MUTED; g.font = FB(400, 12 * s); g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('Проектное решение создано автоматизированной системой, является эскизом и не является руководством к строительству — требует архитектурной и инженерной проработки.', 20 * s, c.height - stripH / 2, c.width - 40 * s);
   const x = side ? img.width + 24 * s : c.width - colW - c.width * 0.025;
   const h1 = await drawTable(g, x, 24 * s, colW, rows, 'Экспликация помещений', s, { icons: true });
   if (side && perks.length) await drawPerks(g, x, 24 * s + h1 + 16 * s, colW, perks, s);
-  // плашка: логотип · площадь · этажность
+  // плашка: логотип · площадь · этажность — над строкой-дисклеймером
   const logo = await asset(BRAND.logo), A = DK.areas(p), nf = DK.floorsOf(p).filter(f => f !== 'b').length;
   const txt = `${DK.fmtA(A.total)} м² · ${nf} ${nf === 1 ? 'этаж' : nf < 5 ? 'этажа' : 'этажей'}`;
-  g.font = FD(600, 15 * s); const lh = 30 * s, lw = logo ? logo.width / logo.height * lh : 0, pw = lw + g.measureText(txt).width + 44 * s, ph = lh + 20 * s, py = c.height - ph - 20 * s;
+  g.font = FD(600, 15 * s); const lh = 30 * s, lw = logo ? logo.width / logo.height * lh : 0, pw = lw + g.measureText(txt).width + 44 * s, ph = lh + 20 * s, py = c.height - stripH - ph - 10 * s;
   g.fillStyle = 'rgba(255,255,255,.92)'; rr(g, 20 * s, py, pw, ph, 8 * s); g.fill();
   if (logo) g.drawImage(logo, 30 * s, py + 10 * s, lw, lh);
   g.fillStyle = NAVY; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(txt, 30 * s + lw + 14 * s, py + ph / 2);
@@ -122,6 +128,11 @@ function sheet(title, num, total, opt) {
   g.fillStyle = '#7A8193'; g.font = FB(400, 15); g.textAlign = 'right'; g.fillText(ym(), bx + bw - c3 - 14, by + bh * 3 / 4); g.textAlign = 'center';
   g.fillText('Лист', bx + bw - c3 / 2, by + bh * 0.3); g.fillStyle = INK; g.font = FD(600, 28); g.fillText(num + ' / ' + total, bx + bw - c3 / 2, by + bh * 0.66);
   const markP = asset(BRAND.mark).then(m => { if (m) { const h = 70, w = m.width / m.height * h; g.drawImage(m, bx + (c1 - w) / 2, by + (bh - h) / 2, w, h); } });
+  // дисклеймер на каждом листе — слева снизу в рамке
+  g.fillStyle = MUTED; g.font = FB(400, 10.5); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const discW = bx - FRAME.l - 60;
+  g.fillText('Проектное решение создано автоматизированной системой. Не является руководством к строительству.', FRAME.l + 34, SH - FRAME.b - 20, discW);
+  g.fillText('Может использоваться только как эскиз — требует тщательной архитектурной и инженерной проработки.', FRAME.l + 34, SH - FRAME.b - 7, discW);
   if (!opt.noTitle) { g.fillStyle = NAVY; g.font = FD(700, 22); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(title, FRAME.l + 34, FRAME.t + 30); }
   return { c, g, ready: markP };
 }
@@ -412,7 +423,7 @@ DK.makeSketch = async function (p, plan, view, onStep) {
     y += 20; h2('В техзадание на расчёт');
     for (const t of DK.tzItems(p)) { wrap('— ' + t, X0, XR - X0, 26); y += 4; if (y > YB - 60) break; }
     g.font = FB(400, 14, true); g.fillStyle = MUTED;
-    g.fillText('Эскизный проект не является рабочей документацией. Конструктивные решения подтверждаются расчётом.', X0, YB - 10);
+    wrap(DISC_SHORT, X0, YB - 28, XR - X0, 18);
     await push(s);
   }
   return pages;

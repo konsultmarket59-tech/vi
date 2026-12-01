@@ -709,7 +709,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
     <div><a class="logo" href="/"><img class="logo-img" src="brand/logo-horizontal.svg" alt="Логика Дома"></a><p>— технологичная платформа для выбора проектов, настройки и поиска проверенных подрядчиков.</p></div>
     <div><h4>Сервис</h4><a href="/">Конструктор дома</a><a href="/uslugi/podbor-stroitelnoj-kompanii/">Подбор строителя</a><a href="/uslugi/eskiznyj-proekt/">Эскизный проект</a><a href="/uslugi/raschet-stoimosti-doma/">Расчёт стоимости</a><a href="#projects">Каталог проектов</a></div>
     <div><h4>Компаниям</h4><a href="/uslugi/dlya-stroitelnyh-kompanij/">Заявки для строителей</a><a href="#company">Кабинет компании</a><a href="#join">Регистрация исполнителя</a><a href="#cab">Архитекторам</a></div>
-    <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="#how">Как это работает</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы</a><a href="/kontakty/">Контакты</a><a href="/politika/">Политика обработки данных</a></div>
+    <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="#how">Как это работает</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы</a><a href="/kontakty/">Контакты</a><a href="/politika/">Политика обработки персональных данных</a><a href="/dokumenty/oferta-programma-rekomendacij/">Публичная оферта — Программа рекомендаций</a></div>
     <div><h4>Контакты</h4><span id="ownerLine"></span><a href="#lead">Оставить заявку</a></div>
   </div><div class="foot-legal">Расчёты в конструкторе — предварительные: пролёты, толщины стен и требования к котельной (СП 402.1325800.2018) проверяются упрощённо и не заменяют проект и технические условия газовой службы.</div></footer>
 </div>
@@ -744,7 +744,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
       <b>Как работаем со строительными компаниями</b>
       <div class="opts svc" id="lSvc"><button type="button" class="opt" data-k="report">Рассылка и отчёт вам о предложениях компаний<small id="lSvcR">1 500 ₽</small></button><button type="button" class="opt" data-k="full">Полное сопровождение<small id="lSvcF">Выбор компании, сравнение стоимости и технологий, график строительства, договор — 14 900 ₽</small></button></div>
       <details class="more"><summary>Чем отличаются</summary><b>Рассылка и отчёт.</b> Разошлём проект строительным компаниям вашего города, соберём расчёты и пришлём вам отчёт о предложениях. После отчёта ваши данные могут быть раскрыты заинтересованным компаниям по их запросу.<br><br><b>Полное сопровождение.</b> Выберем компанию, сравним стоимость и технологии строительства, согласуем график и договор. Ваши данные конфиденциальны и раскрываются только тогда, когда вы готовы встретиться с компанией. При подписании договора строительная компания компенсирует вам эту сумму.</details>
-      <label class="chk"><input type="checkbox" id="lAgree"><span>Даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a> и звонок по заявке; условия услуг — в <a href="/dokumenty/dogovor-uslug/" target="_blank">договоре</a></span></label>
+      <label class="chk"><input type="checkbox" id="lAgree"><span>Даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a> и звонок по заявке, принимаю <a href="/politika/" target="_blank">политику обработки персональных данных</a>; условия услуг — в <a href="/dokumenty/dogovor-uslug/" target="_blank">договоре</a></span></label>
     </section>
     <section data-step="4" class="q" hidden>
       <div class="box"><b>Что поменяется в проекте под ваш запрос</b><ul class="ch" id="lChanges"></ul></div>
@@ -788,7 +788,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
       <label class="fld">Telegram для уведомлений<input name="tg" placeholder="@username или chat id"></label>
     </div>
     <label class="fld">О компании, примеры работ<textarea name="about" rows="3"></textarea></label>
-    <label class="chk"><input type="checkbox" name="agree"><span>Принимаю <a href="/dokumenty/oferta-dlya-kompanij/" target="_blank">оферту для строительных компаний</a> и даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a></span></label>
+    <label class="chk"><input type="checkbox" name="agree"><span>Принимаю <a href="/dokumenty/oferta-dlya-kompanij/" target="_blank">оферту для строительных компаний</a> и <a href="/politika/" target="_blank">политику обработки персональных данных</a>, даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a></span></label>
     <div class="err-t" id="jErr"></div>
     <div class="nav"><span class="muted" id="jMsg"></span><button class="btn primary" type="submit">Отправить на проверку</button></div>
   </form>
@@ -818,7 +818,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
         <label class="chk"><input type="checkbox" name="escrow">Готовы строить по эскроу-счёту (214-ФЗ для ИЖС)</label>
         <div class="muted">После проверки менеджером запросы на расчёт будут приходить на эту почту и в кабинет. Платите только за горячий лид — 2 % от стоимости домовладения.</div>
       </div>
-      <label class="chk"><input type="checkbox" name="agree"><span>Принимаю <a href="/dokumenty/polzovatelskoe-soglashenie/" target="_blank">пользовательское соглашение</a> и даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a></span></label>
+      <label class="chk"><input type="checkbox" name="agree"><span>Принимаю <a href="/dokumenty/polzovatelskoe-soglashenie/" target="_blank">пользовательское соглашение</a> и <a href="/politika/" target="_blank">политику обработки персональных данных</a>, даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a></span></label>
       <button class="btn primary" type="submit">Зарегистрироваться</button>
     </form>
     <div class="err-t" id="aErr"></div>
@@ -832,11 +832,12 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
     <div class="seg" id="pubVis" style="align-self:start"><button type="button" data-v="published" aria-pressed="true">Опубликовать в каталоге</button><button type="button" data-v="private" aria-pressed="false">Только в моём кабинете</button></div>
     <label class="fld">Название<input name="title" required maxlength="120"></label>
     <label class="fld">Описание<textarea name="about" rows="3" placeholder="Для кого дом, чем удобна планировка, какие материалы"></textarea></label>
-    <div class="row2"><label class="fld">Цена за использование, ₽ (0 — бесплатно)<input name="price" type="number" min="0" step="500" value="0"></label>
+    <div class="row2" id="pubSell"><label class="fld">Цена за использование, ₽ (0 — бесплатно)<input name="price" type="number" min="0" step="500" value="0"></label>
       <label class="fld">Что получает покупатель<select name="license"><option value="view">Эскиз для ознакомления и доработки</option><option value="build">Право построить один дом по эскизу</option></select></label></div>
-    <div class="muted">Планы этажей и вид снаружи прикрепятся автоматически. Площадка берёт комиссию с платных продаж; оплату и передачу эскиза ведёт менеджер.</div>
+    <div class="muted" id="pubSellNote" hidden>Продавать проектное решение и получать вознаграждение может только архитектор с подтверждённым статусом. Ваша заявка на статус — в личном кабинете; проект опубликуем бесплатно, для ознакомления и доработки.</div>
+    <div class="muted">Планы этажей и вид снаружи прикрепятся автоматически. Платные продажи идут через Площадку по <a href="/dokumenty/oferta-programma-rekomendacij/" target="_blank">оферте Программы рекомендаций</a>; оплату и передачу эскиза ведёт менеджер.</div>
     <label class="chk vchk"><input type="checkbox" name="verify"><span><b>Заказать верификацию — <span id="pubVerPrice">15 000 ₽</span></b><small>Архитектор и инженер платформы проверят планировку и конструктив и при необходимости исправят. На карточке появится отметка «Проверено», проект поднимется в каталоге. Оплата по счёту после звонка менеджера.</small></span></label>
-    <label class="chk"><input type="checkbox" name="own"><span>Проект мой, принимаю <a href="/dokumenty/polzovatelskoe-soglashenie/" target="_blank">пользовательское соглашение</a></span></label>
+    <label class="chk"><input type="checkbox" name="own"><span>Проект мой, принимаю <a href="/dokumenty/polzovatelskoe-soglashenie/" target="_blank">пользовательское соглашение</a> и <a href="/politika/" target="_blank">политику обработки персональных данных</a>; при продаже проектного решения — условия <a href="/dokumenty/oferta-programma-rekomendacij/" target="_blank">оферты Программы рекомендаций</a></span></label>
     <div class="nav"><span class="err-t" id="pErr"></span><button class="btn primary" type="submit">Опубликовать</button></div>
   </form>
 </dialog>
@@ -863,6 +864,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
     <header><div><h2>Эскизный проект</h2><div class="muted" id="skStep">Собираю листы…</div></div><button class="x" type="button" data-close aria-label="Закрыть">×</button></header>
     <div class="sheets" id="skSheets"></div>
     <div class="nav"><span class="muted">Листы А3: титул, планы с экспликацией, разрез, четыре фасада с отметками, 3D-виды, характеристики и ТЗ.</span><button class="btn primary" id="skPdf" disabled>Скачать PDF</button></div>
+    <div class="box" style="margin-top:10px"><b>Проектное решение — эскиз</b><span class="muted">Данное проектное решение создано автоматизированной системой. Оно не является руководством к строительству и может использоваться только как эскиз: требует тщательной архитектурной и инженерной проработки.</span></div>
   </div>
 </dialog>
 
