@@ -28,7 +28,11 @@ h1,h2,h3,p{margin:0}
 a{color:inherit}
 
 #app{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr)}#app>*{min-width:0}
-.top{display:flex;align-items:center;gap:10px 32px;height:64px;padding:0 clamp(16px,2.4vw,32px);background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative;z-index:20}
+.top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px 20px;height:64px;padding:0 clamp(16px,2.4vw,32px);background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:20}
+.top-l{display:flex;align-items:center;gap:18px;justify-self:start}
+.top-r{display:flex;align-items:center;gap:14px;justify-self:end}
+.top-phone{font:600 14px var(--text);color:var(--brand);text-decoration:none;white-space:nowrap}
+.top-phone:hover{text-decoration:underline}
 .logo-img{display:block;height:36px;width:auto}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
 nav.main a{padding:22px 0 20px;font:500 14px var(--text);color:var(--ink);text-decoration:none;border-bottom:2px solid transparent}
@@ -44,13 +48,12 @@ nav.main a:hover{color:var(--brand)}
 .site-foot a.logo{display:flex;margin-bottom:10px}.site-foot .logo-img{height:32px}.site-foot p{font-size:14px;color:var(--muted);max-width:320px}
 .foot-legal{max-width:1300px;margin:24px auto 0;padding-top:14px;border-top:1px solid var(--grid-line);font-size:12px;color:var(--ld-gray-500)}
 @media (max-width:800px){.foot-grid{grid-template-columns:1fr 1fr}}
-nav.main{display:flex;gap:28px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;align-self:stretch;align-items:stretch}nav.main::-webkit-scrollbar{display:none}
+nav.main{display:flex;gap:22px;min-width:0;overflow-x:auto;scrollbar-width:none;align-self:stretch;align-items:stretch;justify-self:center}nav.main::-webkit-scrollbar{display:none}
 nav.main>*{flex:none}
-@media (min-width:901px){.top{flex-wrap:nowrap}}
 nav.main button{border:0;background:none;padding:22px 0 20px;border-bottom:2px solid transparent;font:500 14px var(--text);color:var(--ink)}
 nav.main button:hover{color:var(--brand)}
 nav.main button[aria-current="page"]{font-weight:600;color:var(--brand);border-bottom-color:var(--ld-cyan)}
-.top .cta{margin-left:auto;flex:none}.top .cab{flex:none}
+.top .cab{flex:none}
 
 .btn{border:1px solid var(--brand);background:var(--panel);color:var(--brand);border-radius:var(--radius-sm);padding:8px 14px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font:600 13px/1.1 var(--text);transition:background var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
 .btn:active{transform:scale(.98)}
@@ -343,17 +346,20 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 .err-t{color:var(--err);font-size:12.5px}
 .qbox{border-radius:12px;padding:10px 12px;background:#fdf0ee;border:1px solid #f1c9c2;display:grid;gap:6px;font-size:13px}.qbox.ok{background:#eef7f1;border-color:#cfe6d7}.qbox ul{margin:0;padding-left:18px;display:grid;gap:3px;max-height:180px;overflow:auto}.qbox li.err{color:var(--err)}.qbox li.warn{color:#9a6a00}.qbox li button{border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:0 0 0 6px}
 
+@media (max-width:1399px){
+  .top{display:flex;flex-wrap:wrap;height:auto;min-height:64px;padding:8px 16px 0;gap:8px 12px}
+  .top-l{order:1}
+  .top-r{order:2;margin-left:auto}
+  nav.main{order:3;flex:1 1 100%;gap:22px;justify-content:center}
+  nav.main a,nav.main button{padding:10px 0 12px}
+}
 @media (max-width:900px){
   .work{display:flex;flex-direction:column;height:auto}
   .stage{height:68vh;min-height:420px;order:1}
   .side{order:2;border-right:0;border-top:1px solid var(--line)}
-  .top{height:auto;padding:8px 16px 0;gap:8px 12px}
-  .top .cta{margin-left:auto}
-  nav.main{order:3;flex:1 1 100%;gap:22px}
-  nav.main a,nav.main button{padding:10px 0 12px}
   .hint{display:none}
 }
-@media (max-width:640px){.top .cta{display:none}.top .cab{margin-left:auto}#cabBtn{max-width:170px;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:640px){.top .cta{display:none}#cabBtn{max-width:170px;overflow:hidden;text-overflow:ellipsis}}
 
 /* ---------- главная по макету дизайн-системы ---------- */
 .over{display:block;font:600 12px var(--text);letter-spacing:var(--ls-caps,.08em);text-transform:uppercase;color:var(--ld-blue,#2784EB);margin-bottom:8px}
@@ -466,7 +472,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 <body class="v-plan">
 <div id="app">
   <header class="top">
-    <a class="logo" href="/" aria-label="Нарисуем — будем жить — на главную"><img class="logo-img" src="brand/logo-horizontal.svg?v=2" alt="Нарисуем — будем жить"></a>
+    <div class="top-l"><a class="logo" href="/" aria-label="Нарисуем — будем жить — на главную"><img class="logo-img" src="brand/logo-horizontal.svg?v=2" alt="Нарисуем — будем жить"></a><a class="top-phone" id="topPhone" hidden></a></div>
     <nav class="main" aria-label="Разделы">
       <button data-page="project" aria-current="page">Конструктор</button>
       <button data-page="projects">Проекты</button>
@@ -474,9 +480,9 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
       <button data-page="arch">Архитекторы</button>
       <a href="/uslugi/">Услуги</a><a href="/blog/">Блог</a><a href="/o-nas/">О нас</a>
     </nav>
-    <button class="btn primary cta" data-act="lead">Подобрать подрядчика</button>
-    <div class="cab"><button class="btn" id="cabBtn" aria-haspopup="true" aria-expanded="false">Личный кабинет</button>
-      <div class="cab-menu" id="cabMenu" hidden><button data-cab="client">Для клиентов</button><button data-cab="company">Для строительных компаний</button><button data-cab="arch">Для архитекторов</button><a href="/crm.html">Вход для сотрудников</a></div></div>
+    <div class="top-r"><button class="btn primary cta" data-act="lead">Подобрать подрядчика</button>
+    <div class="cab"><button class="btn" id="cabBtn" aria-haspopup="true" aria-expanded="false">Кабинет</button>
+      <div class="cab-menu" id="cabMenu" hidden><button data-cab="client">Для клиентов</button><button data-cab="company">Для строительных компаний</button><button data-cab="arch">Для архитекторов</button><a href="/crm.html">Вход для сотрудников</a></div></div></div>
   </header>
 
   <!-- конструктор -->

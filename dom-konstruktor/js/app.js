@@ -632,6 +632,9 @@ function bind() {
   $$('[data-act="join"]').forEach(b => b.onclick = () => $('#joinDlg').showModal());
   window.addEventListener('hashchange', () => location.hash ? hashRoute() : page('project', true));
   $('#ownerLine').textContent = [C.owner.phone, C.owner.email, C.owner.city || 'Работаем по всей России'].filter(Boolean).join(' · ');
+  // единый телефон в шапке: из настроек сайта (CRM), запасной — из js/config.js
+  const tph = $('#topPhone'), topPhone = (window.__SITE && window.__SITE.phone) || C.owner.phone || '';
+  if (tph && topPhone) { tph.textContent = topPhone; tph.href = 'tel:' + topPhone.replace(/[^\d+]/g, ''); tph.hidden = false; }
   $('#cityList').innerHTML = DK.CITIES.map(c => `<option value="${esc(c)}">`).join('');
   bindLead(); bindCatalog();
 }

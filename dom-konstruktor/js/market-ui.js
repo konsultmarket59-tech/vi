@@ -26,7 +26,7 @@ async function refreshMe() {
   try { user = (await api('/api/me')).user; } catch (e) { if (e.status === 401) setToken(null); user = null; }
   paintHeader();
 }
-function paintHeader() { const b = $('#cabBtn'); if (b) b.textContent = user ? 'Кабинет · ' + user.name.split(' ')[0] : 'Личный кабинет'; }
+function paintHeader() { const b = $('#cabBtn'); if (b) b.textContent = user ? 'Кабинет · ' + user.name.split(' ')[0] : 'Кабинет'; }
 
 /* ---------- вход и регистрация ---------- */
 let afterAuth = null, authKind = 'user';

@@ -53,12 +53,13 @@ module.exports = function pages(ctx) {
   const nodes = (list) => list.map(([x, y, c]) => `<i class="node" style="left:${x * 64 - 5}px;top:${y * 64 - 5}px;background:var(--ld-${c})"></i>`).join('');
   const SERVICE_ICON = { 'konstruktor-doma': 'layout-grid', 'podbor-stroitelnoj-kompanii': 'users', 'eskiznyj-proekt': 'file-text', 'raschet-stoimosti-doma': 'calculator', 'dlya-stroitelnyh-kompanij': 'building-2', 'dorabotka-eskiza-arhitektorom': 'compass' };
   const navA = (href, key, cur, t) => `<a href="${href}"${cur === key ? ' aria-current="page"' : ''}>${t}</a>`;
-  const header = (cur) => `<header class="site-top"><div class="wrap">
-  <a class="logo" href="/" aria-label="${esc(BRAND)} — на главную">${LOGO(38)}</a>
-  <nav class="site-nav" aria-label="Разделы">${navA('/', 'app', cur, 'Конструктор')}${navA('/proekty/', 'proekty', cur, 'Проекты')}${navA('/#builders', 'builders', cur, 'Подрядчики')}${navA('/uslugi/', 'uslugi', cur, 'Услуги')}${navA('/blog/', 'blog', cur, 'Блог')}${navA('/o-nas/', 'o-nas', cur, 'О нас')}</nav>
-  <details class="cab"><summary class="btn ghost sm">${ic('user', 16)}Личный кабинет</summary><div class="cab-menu"><a href="/#cab">Для клиентов</a><a href="/#company">Для строительных компаний</a><a href="/#cab">Для архитекторов</a><a href="/crm.html">Вход для сотрудников</a></div></details>
-  <a class="btn primary sm" href="/#lead">Подобрать подрядчика</a>
-</div></header>`;
+  const header = (cur) => { const S = store.site();
+    return `<header class="site-top"><div class="wrap">
+  <div class="top-l"><a class="logo" href="/" aria-label="${esc(BRAND)} — на главную">${LOGO(38)}</a>${S.phone ? `<a class="top-phone" href="tel:${esc(String(S.phone).replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : ''}</div>
+  <nav class="site-nav" aria-label="Разделы">${navA('/', 'app', cur, 'Конструктор')}${navA('/proekty/', 'proekty', cur, 'Проекты')}${navA('/#builders', 'builders', cur, 'Подрядчики')}${navA('/#arch', 'arch', cur, 'Архитекторы')}${navA('/uslugi/', 'uslugi', cur, 'Услуги')}${navA('/blog/', 'blog', cur, 'Блог')}${navA('/o-nas/', 'o-nas', cur, 'О нас')}</nav>
+  <div class="top-r"><details class="cab"><summary class="btn ghost sm">${ic('user', 16)}Кабинет</summary><div class="cab-menu"><a href="/#cab">Для клиентов</a><a href="/#company">Для строительных компаний</a><a href="/#cab">Для архитекторов</a><a href="/crm.html">Вход для сотрудников</a></div></details>
+  <a class="btn primary sm" href="/#lead">Подобрать подрядчика</a></div>
+</div></header>`; };
   function footer() {
     const S = store.site(), extra = store.all().filter(r => r.custom && r.inMenu && pub(r));
     const soc = [['vk', 'ВКонтакте'], ['telegram', 'Telegram'], ['whatsapp', 'WhatsApp'], ['max', 'MAX'], ['youtube', 'YouTube'], ['dzen', 'Дзен']].filter(([k]) => S[k]).map(([k, n]) => `<a href="${url(S[k])}" rel="noopener" target="_blank">${n}</a>`).join('');
@@ -286,6 +287,8 @@ ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(
     if (Object.keys(TX).length) h = h.replace('</head>', `<script>window.__TEXTS=${JSON.stringify(TX).replace(/</g, '\\u003c')}</script></head>`);
     h = h.replace('</head>', social(S, false) + '</head>');
     const extra = (S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : '') + (S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : '') + metrika(S);
+    // единый телефон из настроек сайта — для шапки конструктора
+    h = h.replace('</head>', `<script>window.__SITE=${JSON.stringify({ phone: S.phone || '' }).replace(/</g, '\\u003c')}</script></head>`);
     if (extra) h = h.replace('</head>', extra + '</head>');
     return h;
   }
