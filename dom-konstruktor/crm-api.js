@@ -31,12 +31,13 @@ module.exports = function crm(ctx) {
   const homeValue = (l) => +l.agreed || (l.est && l.est.total) || (l.estimate && l.estimate.to ? (l.estimate.from + l.estimate.to) / 2 * 1e6 : 0);
   const leadPrice = (l) => Math.round(homeValue(l) * (settings().grid[grade(l)] || 0) / 100);
 
-  // первый администратор из переменных окружения
+  // первый администратор из переменных окружения; пароль сбрасывается на заданный при каждом запуске — это и восстановление доступа
   (function bootstrap() {
     const e = (process.env.CRM_ADMIN_EMAIL || '').toLowerCase(), pw = process.env.CRM_ADMIN_PASSWORD || '';
     if (!e || pw.length < 8) return;
     const list = users(); let u = list.find(x => x.email === e);
-    if (!u) { const salt = crypto.randomBytes(16).toString('hex'); u = { id: 'u' + Date.now().toString(36), email: e, name: 'Администратор', salt, pass: hash(pw, salt), at: now() }; list.push(u); }
+    if (!u) { u = { id: 'u' + Date.now().toString(36), email: e, name: 'Администратор', at: now() }; list.push(u); }
+    u.salt = crypto.randomBytes(16).toString('hex'); u.pass = hash(pw, u.salt);
     u.role = 'staff'; u.staffRole = 'admin'; writeJSON(USERS, list);
   })();
 
