@@ -124,38 +124,27 @@ function steps() {
   // автопрокрутка шагов — когда блок появился на экране
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); sp.start(); } }, { threshold: 0.4 }); io.observe(s); } else sp.start();
 }
-/* о проекте: три участника платформы, «как обычно» против «с нами», что бесплатно и что в кабинете; тексты — в CRM.
-   Плавный моушн: блоки появляются при прокрутке (ab-rev), пути «с препятствиями/прямой» дорисовываются, карточки участников подсвечиваются по очереди */
+/* о проекте: три участника платформы, затем текстом — что бесплатно и что платно, и призыв.
+   Плавный моушн: блоки появляются при прокрутке (ab-rev), карточки участников подсвечиваются по очереди */
 function about() {
   const a = $('#about'); if (!a) return;
-  const li = (k, i) => `<li>${ic(i, 18)}<span>${esc(T(k))}</span></li>`;
-  const chips = (k) => DK.tList ? DK.tList(k).map(x => `<span class="ab-chip">${esc(x)}</span>`).join('') : '';
+  const items = (k) => DK.tList ? DK.tList(k).map(x => `<li>${esc(x)}</li>`).join('') : '';
   const person = (n, icon, tone, d) => `<article class="ab-person ab-rev tone-${tone}" style="--d:${d}s" data-person>
       <div class="ab-p-head"><span class="ab-p-ic">${ic(icon, 22)}</span><b>${esc(T('ab.p' + n + '.t'))}</b></div>
       <p class="ab-p-pain"><small>Как обычно</small>${esc(T('ab.p' + n + '.pain'))}</p>
       <p class="ab-p-gain">${ic('sparkles', 16)}<span>${esc(T('ab.p' + n + '.gain'))}</span></p></article>`;
-  // путь с препятствиями — извилистая линия с точками; путь с платформой — прямая к дому (рисуются при появлении)
-  const dots = [[4, 44], [58, 14], [110, 48], [166, 10], [222, 46], [278, 16], [316, 40]];
-  const pathOld = `<svg class="ab-path" viewBox="0 0 320 56" aria-hidden="true"><path d="M4 44C34 44 30 14 58 14s24 34 52 34 28-38 56-38 28 36 56 36 28-30 56-30 22 24 38 24" fill="none"/>${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4"/>`).join('')}</svg>`;
-  const pathNew = `<svg class="ab-path" viewBox="0 0 320 56" aria-hidden="true"><path d="M4 40H266" fill="none"/><path d="M284 40V27l13-10 13 10v13z" fill="none"/><circle cx="4" cy="40" r="4"/></svg>`;
   a.innerHTML = `<div class="home-in about">
     <div class="ab-head ab-rev"><small class="over">${esc(T('ab.over'))}</small><h2>${esc(T('ab.title'))}</h2><p class="ab-lead">${esc(T('ab.lead'))}</p></div>
     <h3 class="ab-actors-t ab-rev" style="--d:.08s">${esc(T('ab.actorsT'))}</h3>
     <div class="ab-actors">${person(1, 'user', 'blue', .14)}${person(2, 'compass', 'cyan', .26)}${person(3, 'hammer', 'orange', .38)}</div>
-    <div class="ab-vs">
-      <div class="ab-old ab-rev" style="--d:.08s"><b class="ab-t">${esc(T('ab.oldT'))}</b>${pathOld}
-        <ul>${li('ab.old1', 'search')}${li('ab.old2', 'users')}${li('ab.old3', 'clock')}</ul>
-        <div class="ab-nums"><div><strong>${esc(T('ab.oldN1'))}</strong><span>${esc(T('ab.oldS1'))}</span></div><div><strong>${esc(T('ab.oldN2'))}</strong><span>${esc(T('ab.oldS2'))}</span></div></div></div>
-      <div class="ab-arrow ab-rev" style="--d:.22s" aria-hidden="true">${ic('arrow-right', 22)}</div>
-      <div class="ab-new ab-rev" style="--d:.3s"><div class="hero-grid" aria-hidden="true"></div><b class="ab-t">${esc(T('ab.newT'))}</b>${pathNew}
-        <ul>${li('ab.new1', 'layout-grid')}${li('ab.new2', 'box')}${li('ab.new3', 'shield-check')}</ul>
-        <div class="ab-nums"><div><strong>${esc(T('ab.newN1'))}</strong><span>${esc(T('ab.newS1'))}</span></div><div><strong>${esc(T('ab.newN2'))}</strong><span>${esc(T('ab.newS2'))}</span></div></div></div>
+    <div class="ab-pricing ab-rev" style="--d:.08s">
+      <p class="ab-pricing-t">${esc(T('ab.foot'))}</p>
+      <div class="ab-cols">
+        <div><b>${ic('check', 18)}${esc(T('ab.freeT'))}</b><ul class="ab-list">${items('ab.free')}</ul></div>
+        <div class="paid"><b>${ic('lock', 18)}${esc(T('ab.paidT'))}</b><ul class="ab-list paid">${items('ab.paid')}</ul></div>
+      </div>
+      <div class="hero-cta ab-cta"><button class="btn primary big" type="button" id="abStart">${esc(T('ab.btn1'))} ${ic('chevron-right', 16)}</button><a class="btn big" href="/uslugi/">${esc(T('ab.btn2'))}</a></div>
     </div>
-    <div class="ab-offer">
-      <div class="ab-rev" style="--d:.08s"><b>${ic('check', 18)}${esc(T('ab.freeT'))}</b><div class="ab-chips">${chips('ab.free')}</div></div>
-      <div class="paid ab-rev" style="--d:.22s"><b>${ic('lock', 18)}${esc(T('ab.paidT'))}</b><div class="ab-chips">${chips('ab.paid')}</div></div>
-    </div>
-    <div class="ab-foot ab-rev" style="--d:.08s"><p>${esc(T('ab.foot'))}</p><div class="hero-cta"><button class="btn primary big" type="button" id="abStart">${esc(T('ab.btn1'))} ${ic('chevron-right', 16)}</button><a class="btn big" href="/uslugi/">${esc(T('ab.btn2'))}</a></div></div>
   </div>`;
   $('#abStart').onclick = toWork;
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

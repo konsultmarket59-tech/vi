@@ -114,19 +114,17 @@ body.v-plan #vizBtn,body.v-site #vizBtn{display:none}.viz-btn{background:linear-
 #about{padding:72px 0 24px;background:linear-gradient(180deg,#fff 0%,var(--bg,#F5F6F8) 100%)}
 .ab-head{max-width:860px;margin:0 auto 36px;text-align:center}.ab-head .over{font:600 12px var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan,#26C6C8)}
 .ab-head h2{font:700 clamp(30px,3.4vw,44px)/1.15 var(--display);color:var(--brand);margin:8px 0 16px;letter-spacing:-.01em}.ab-lead{font:400 18px/1.65 var(--text);color:#3B4150;margin:0}
-.ab-vs{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);gap:16px;align-items:stretch;margin-bottom:24px}
-.ab-old,.ab-new{border-radius:20px;padding:28px 28px 24px;position:relative;overflow:hidden}.ab-old{background:#fff;border:1px solid var(--line)}
-.ab-new{background:linear-gradient(135deg,#19317B 0%,#1E3F9A 60%,#2784EB 130%);color:#fff}.ab-new .hero-grid{opacity:.08;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)}
-.ab-new>*{position:relative}.ab-t{display:block;font:700 20px var(--display);margin-bottom:16px;color:var(--brand)}.ab-new .ab-t{color:#fff}
-.ab-vs ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:12px}.ab-vs li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;line-height:1.45}.ab-vs li svg{flex:none;margin-top:1px}
-.ab-old li{color:#5B6272}.ab-old li svg{color:#A3A9B7}.ab-new li svg{color:#26C6C8}
-.ab-nums{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid rgba(127,140,170,.25);padding-top:18px}.ab-nums strong{display:block;font:700 26px/1.1 var(--display);margin-bottom:6px}.ab-nums span{font-size:13px;line-height:1.45;opacity:.85;display:block}
-.ab-old .ab-nums strong{color:#F05C78}.ab-new .ab-nums strong{color:#fff}
-.ab-arrow{display:grid;place-items:center;color:var(--cyan,#26C6C8)}.ab-arrow svg{width:40px;height:40px;padding:9px;border-radius:50%;background:#fff;border:1px solid var(--line);box-sizing:border-box}
-.ab-offer{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px}.ab-offer>div{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px}
-.ab-offer b{display:flex;gap:8px;align-items:center;font:700 17px var(--display);color:var(--brand);margin-bottom:14px}.ab-offer b svg{color:#2FB35A}.ab-offer .paid b svg{color:#F49A38}
-.ab-chips{display:flex;flex-wrap:wrap;gap:8px}.ab-chip{font-size:14px;padding:7px 12px;border-radius:999px;background:#EEF8F2;color:#1F6B3A}.ab-offer .paid .ab-chip{background:#FEF3E6;color:#8A4B0C}
-.ab-foot{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}.ab-foot p{margin:0;max-width:640px;font-size:16px;line-height:1.6;color:#3B4150}
+/* бесплатно / платно — текстом и пунктами, с призывом */
+.ab-pricing{max-width:960px;margin:0 auto;text-align:center}
+.ab-pricing-t{font-size:16.5px;line-height:1.65;color:#3B4150;margin:0 auto 26px;max-width:780px}
+.ab-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left;margin-bottom:28px}
+.ab-cols>div{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px}
+.ab-cols b{display:flex;gap:8px;align-items:center;font:700 17px var(--display);color:var(--brand);margin-bottom:12px}.ab-cols b svg{color:#2FB35A}.ab-cols .paid b svg{color:#F49A38}
+.ab-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.ab-list li{display:flex;gap:9px;font-size:14.5px;line-height:1.5;color:#3B4150}
+.ab-list li::before{content:'';width:6px;height:6px;border-radius:50%;background:#2FB35A;flex:none;margin-top:7px}
+.ab-list.paid li::before{background:#F49A38}
+.ab-cta{justify-content:center}
 /* три участника платформы */
 .ab-actors-t{font:700 22px var(--display);color:var(--brand);text-align:center;margin:0 0 18px}
 .ab-actors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:44px}
@@ -139,20 +137,11 @@ body.v-plan #vizBtn,body.v-site #vizBtn{display:none}.viz-btn{background:linear-
 .ab-p-pain small{display:block;font:600 10.5px var(--text);letter-spacing:.1em;text-transform:uppercase;color:#A3A9B7;margin-bottom:4px}
 .ab-p-gain{margin:0;display:flex;gap:8px;font-size:13.5px;line-height:1.55;color:#1F6B3A;background:#EEF8F2;border-radius:12px;padding:10px 12px}
 .ab-p-gain svg{flex:none;margin-top:2px;color:#2FB35A}
-/* путь «с препятствиями» и прямой путь — дорисовываются при появлении */
-.ab-path{display:block;width:100%;height:44px;margin:0 0 16px;overflow:visible}
-.ab-path path{stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-dasharray:640;stroke-dashoffset:640;transition:stroke-dashoffset 1.4s ease .35s}
-.ab-path circle{fill:currentColor;opacity:0;transition:opacity .45s ease 1.15s}
-.ab-old .ab-path{color:#F05C78}.ab-old .ab-path path{stroke:#F05C78}
-.ab-new .ab-path{color:#26C6C8}.ab-new .ab-path path{stroke:#26C6C8}
-.ab-rev.in .ab-path path{stroke-dashoffset:0}.ab-rev.in .ab-path circle{opacity:1}
 /* плавное появление блоков при прокрутке */
 .ab-rev{opacity:0;transform:translateY(26px);transition:opacity .7s ease var(--d,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
 .ab-rev.in{opacity:1;transform:none}
-.ab-rev.in .ab-arrow svg{animation:abPulse 2.8s ease-in-out 1.2s infinite}
-@keyframes abPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
-@media (max-width:980px){.ab-vs{grid-template-columns:1fr}.ab-arrow{transform:rotate(90deg);height:40px}.ab-offer{grid-template-columns:1fr}.ab-actors{grid-template-columns:1fr}}
-@media (max-width:640px){#about{padding:48px 0 16px}.ab-old,.ab-new{padding:22px 18px}.ab-nums strong{font-size:22px}.ab-head{text-align:left}}
+@media (max-width:980px){.ab-cols{grid-template-columns:1fr}.ab-actors{grid-template-columns:1fr}}
+@media (max-width:640px){#about{padding:48px 0 16px}.ab-cols>div{padding:18px}.ab-head{text-align:left}}
 details.more{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0}details.more>summary{cursor:pointer;color:var(--brand);font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px}details.more>summary::-webkit-details-marker{display:none}details.more>summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}details.more[open]>summary::after{transform:rotate(-135deg)}details.more[open]>summary{margin-bottom:4px}
 .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tools .btn{padding:7px 6px}
@@ -466,7 +455,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 @media (max-width:640px){.pgrid3{grid-template-columns:1fr}.qf-in{grid-template-columns:1fr}.stepcard{padding:20px 14px}.sp-l{font-size:11px}.sp-line{margin:0 2px}.sp-line svg{display:none}.steppath button{min-width:44px}.sp-c{width:36px;height:36px;font-size:13px}.sp-line{height:36px}
   .how-step{grid-template-columns:1fr;gap:14px}.how-art{height:120px}.how-body{min-height:0}.hero-shade{background:linear-gradient(0deg,rgba(13,26,69,.85) 0%,rgba(13,26,69,.55) 55%,rgba(13,26,69,.15) 100%)}.hero-cap{display:none}.navy-ban{padding:36px 22px}.how-page .how-step{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.node,.how-step.in .how-art,.how-step.in .how-txt,.how-step.in .how-ring{animation:none}.how-step.in .how-ic svg *{animation:none;stroke-dashoffset:0}
-  .ab-rev{opacity:1;transform:none;transition:none}.ab-path path{stroke-dashoffset:0;transition:none}.ab-path circle{opacity:1;transition:none}.ab-rev.in .ab-arrow svg{animation:none}.ab-person,.ab-p-ic{transition:none}}
+  .ab-rev{opacity:1;transform:none;transition:none}.ab-person,.ab-p-ic{transition:none}}
 </style>
 </head>
 <body class="v-plan">
