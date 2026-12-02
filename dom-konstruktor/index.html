@@ -127,7 +127,31 @@ body.v-plan #vizBtn,body.v-site #vizBtn{display:none}.viz-btn{background:linear-
 .ab-offer b{display:flex;gap:8px;align-items:center;font:700 17px var(--display);color:var(--brand);margin-bottom:14px}.ab-offer b svg{color:#2FB35A}.ab-offer .paid b svg{color:#F49A38}
 .ab-chips{display:flex;flex-wrap:wrap;gap:8px}.ab-chip{font-size:14px;padding:7px 12px;border-radius:999px;background:#EEF8F2;color:#1F6B3A}.ab-offer .paid .ab-chip{background:#FEF3E6;color:#8A4B0C}
 .ab-foot{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}.ab-foot p{margin:0;max-width:640px;font-size:16px;line-height:1.6;color:#3B4150}
-@media (max-width:980px){.ab-vs{grid-template-columns:1fr}.ab-arrow{transform:rotate(90deg);height:40px}.ab-offer{grid-template-columns:1fr}}
+/* три участника платформы */
+.ab-actors-t{font:700 22px var(--display);color:var(--brand);text-align:center;margin:0 0 18px}
+.ab-actors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:44px}
+.ab-person{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;gap:12px;align-content:start;transition:border-color .5s ease,box-shadow .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.ab-person.cur{border-color:var(--tone);box-shadow:0 14px 34px -14px rgba(25,49,123,.35);transform:translateY(-4px)}
+.ab-p-head{display:flex;gap:10px;align-items:center}.ab-p-head b{font:700 16px var(--display);color:var(--brand)}
+.ab-p-ic{width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--tone);display:grid;place-items:center;flex:none;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.ab-person.cur .ab-p-ic{transform:scale(1.1)}
+.ab-p-pain{margin:0;font-size:13.5px;line-height:1.55;color:#5B6272}
+.ab-p-pain small{display:block;font:600 10.5px var(--text);letter-spacing:.1em;text-transform:uppercase;color:#A3A9B7;margin-bottom:4px}
+.ab-p-gain{margin:0;display:flex;gap:8px;font-size:13.5px;line-height:1.55;color:#1F6B3A;background:#EEF8F2;border-radius:12px;padding:10px 12px}
+.ab-p-gain svg{flex:none;margin-top:2px;color:#2FB35A}
+/* путь «с препятствиями» и прямой путь — дорисовываются при появлении */
+.ab-path{display:block;width:100%;height:44px;margin:0 0 16px;overflow:visible}
+.ab-path path{stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-dasharray:640;stroke-dashoffset:640;transition:stroke-dashoffset 1.4s ease .35s}
+.ab-path circle{fill:currentColor;opacity:0;transition:opacity .45s ease 1.15s}
+.ab-old .ab-path{color:#F05C78}.ab-old .ab-path path{stroke:#F05C78}
+.ab-new .ab-path{color:#26C6C8}.ab-new .ab-path path{stroke:#26C6C8}
+.ab-rev.in .ab-path path{stroke-dashoffset:0}.ab-rev.in .ab-path circle{opacity:1}
+/* плавное появление блоков при прокрутке */
+.ab-rev{opacity:0;transform:translateY(26px);transition:opacity .7s ease var(--d,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.ab-rev.in{opacity:1;transform:none}
+.ab-rev.in .ab-arrow svg{animation:abPulse 2.8s ease-in-out 1.2s infinite}
+@keyframes abPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@media (max-width:980px){.ab-vs{grid-template-columns:1fr}.ab-arrow{transform:rotate(90deg);height:40px}.ab-offer{grid-template-columns:1fr}.ab-actors{grid-template-columns:1fr}}
 @media (max-width:640px){#about{padding:48px 0 16px}.ab-old,.ab-new{padding:22px 18px}.ab-nums strong{font-size:22px}.ab-head{text-align:left}}
 details.more{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0}details.more>summary{cursor:pointer;color:var(--brand);font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px}details.more>summary::-webkit-details-marker{display:none}details.more>summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}details.more[open]>summary::after{transform:rotate(-135deg)}details.more[open]>summary{margin-bottom:4px}
 .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -441,7 +465,8 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 @media (max-width:980px){.hero-in{padding:72px 16px 40px}.hero-cap{right:16px;bottom:12px}.qf-in{grid-template-columns:1fr 1fr}.qf-in .btn{grid-column:1/-1}.home-in{padding:0 16px}.pgrid3{grid-template-columns:1fr 1fr}.hero-home .node{display:none}.navy-ban .node{display:none}}
 @media (max-width:640px){.pgrid3{grid-template-columns:1fr}.qf-in{grid-template-columns:1fr}.stepcard{padding:20px 14px}.sp-l{font-size:11px}.sp-line{margin:0 2px}.sp-line svg{display:none}.steppath button{min-width:44px}.sp-c{width:36px;height:36px;font-size:13px}.sp-line{height:36px}
   .how-step{grid-template-columns:1fr;gap:14px}.how-art{height:120px}.how-body{min-height:0}.hero-shade{background:linear-gradient(0deg,rgba(13,26,69,.85) 0%,rgba(13,26,69,.55) 55%,rgba(13,26,69,.15) 100%)}.hero-cap{display:none}.navy-ban{padding:36px 22px}.how-page .how-step{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.node,.how-step.in .how-art,.how-step.in .how-txt,.how-step.in .how-ring{animation:none}.how-step.in .how-ic svg *{animation:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.node,.how-step.in .how-art,.how-step.in .how-txt,.how-step.in .how-ring{animation:none}.how-step.in .how-ic svg *{animation:none;stroke-dashoffset:0}
+  .ab-rev{opacity:1;transform:none;transition:none}.ab-path path{stroke-dashoffset:0;transition:none}.ab-path circle{opacity:1;transition:none}.ab-rev.in .ab-arrow svg{animation:none}.ab-person,.ab-p-ic{transition:none}}
 </style>
 </head>
 <body class="v-plan">
