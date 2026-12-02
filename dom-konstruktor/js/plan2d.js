@@ -3,7 +3,7 @@
 'use strict';
 const DK = window.DK;
 
-/* цвета и шрифты чертежа — токены «Логики Дома» (brand/ld.css, --plan-*): наружная стена — Technical Gray со штриховкой,
+/* цвета и шрифты чертежа — токены «Нарисуем — будем жить» (brand/ld.css, --plan-*): наружная стена — Technical Gray со штриховкой,
    несущая — терракота, перегородки — светлая терракота, окна — Electric Blue, мокрые зоны — голубые; Manrope — площади и номера, Inter — подписи */
 const COL = {
   bg: '#F5F6F8', sheet: '#ffffff', ink: '#242832', muted: '#5B6272', navy: '#19317B', blue: '#2784EB', cyan: '#26C6C8',

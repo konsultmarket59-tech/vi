@@ -38,7 +38,7 @@ function show() {
   const st2 = document.createElement('style'); st2.textContent = css; document.head.appendChild(st2);
   const d = document.createElement('aside'); d.className = 'soc-pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', S.title || 'Подпишитесь');
   d.innerHTML = `<div class="soc-grid" aria-hidden="true"></div><button class="soc-x" type="button" aria-label="Закрыть">×</button>
-    <h3>${esc(S.title || 'Подпишитесь на «Логику Дома»')}</h3><p>${esc(S.text || 'Идеи планировок, разборы проектов и цены на стройку — в наших соцсетях.')}</p>
+    <h3>${esc(S.title || 'Подпишитесь на «Нарисуем — будем жить»')}</h3><p>${esc(S.text || 'Идеи планировок, разборы проектов и цены на стройку — в наших соцсетях.')}</p>
     <div class="soc-l">${S.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener" data-k="${esc(l.k)}"><i style="background:${TONE[l.k] || '#19317B'}"></i>${esc(l.n)}</a>`).join('')}</div>
     <button class="soc-later" type="button">Не сейчас</button>`;
   document.body.appendChild(d);

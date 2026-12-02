@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Конструктор дома онлайн с 3D и сметой — Логика Дома</title>
+<title>Конструктор дома онлайн с 3D и сметой — Нарисуем — будем жить</title>
 <meta name="description" content="Спланируйте свой дом: этажи, несущие стены, мокрые зоны, котельная, 3D-прогулка, фасад и кровля. Подбор строительной компании и архитектора.">
-<link rel="icon" href="brand/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png"><meta name="theme-color" content="#19317B">
-<meta property="og:type" content="website"><meta property="og:title" content="Конструктор дома онлайн с 3D и сметой — Логика Дома"><meta property="og:description" content="Спланируйте дом: этажи и мансарда, 3D-прогулка, участок по нормам, вилка стоимости тёплого контура. Подбор строительной компании."><meta property="og:locale" content="ru_RU"><meta property="og:image" content="/img/og.png">
+<link rel="icon" href="brand/favicon-32.png?v=2" type="image/png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=2"><meta name="theme-color" content="#19317B">
+<meta property="og:type" content="website"><meta property="og:title" content="Конструктор дома онлайн с 3D и сметой — Нарисуем — будем жить"><meta property="og:description" content="Спланируйте дом: этажи и мансарда, 3D-прогулка, участок по нормам, вилка стоимости тёплого контура. Подбор строительной компании."><meta property="og:locale" content="ru_RU"><meta property="og:image" content="/img/og.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Конструктор дома «Логика Дома»","url":"/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"ru-RU","description":"Бесплатный онлайн-конструктор частного дома: этажи и мансарда, несущие стены по пролётам плит, котельная по СП 402.1325800.2018, 3D-прогулка, фасад, участок с отступами по СП 53.13330, вилка стоимости тёплого контура.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},{"@type":"Organization","name":"Логика Дома","url":"/","logo":"/brand/icon-512.png"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Конструктор дома «Нарисуем — будем жить»","url":"/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"ru-RU","description":"Бесплатный онлайн-конструктор частного дома: этажи и мансарда, несущие стены по пролётам плит, котельная по СП 402.1325800.2018, 3D-прогулка, фасад, участок с отступами по СП 53.13330, вилка стоимости тёплого контура.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},{"@type":"Organization","name":"Нарисуем — будем жить","url":"/","logo":"/brand/icon-512.png"}]}</script>
 <link rel="stylesheet" href="brand/ld.css">
 <style>
-/* «Логика Дома»: токены из brand/ld.css (logika-doma/DESIGN_SYSTEM.md). Navy — бренд и главные действия, Blue — фокус и выбор,
+/* «Нарисуем — будем жить»: токены из brand/ld.css (logika-doma/DESIGN_SYSTEM.md). Navy — бренд и главные действия, Blue — фокус и выбор,
    Cyan — активные узлы и «Проверено», Manrope — заголовки и числа, Inter — текст. Здесь — только привязка старых имён к токенам. */
 :root{--bg:var(--ld-soft-bg);--sheet:var(--ld-soft-bg);--panel:#fff;--ink:var(--ld-graphite);--muted:var(--ld-gray-600);--ink-3:var(--ld-gray-400);--line:var(--ld-tech-gray);
   --brand:var(--ld-navy);--brand-700:var(--ld-navy-700);--brand-soft:var(--ld-navy-50);--accent:var(--ld-blue);--accent-soft:var(--ld-blue-50);--ok:var(--ld-green);--warn:var(--ld-orange);--err:var(--ld-coral);
@@ -466,7 +466,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 <body class="v-plan">
 <div id="app">
   <header class="top">
-    <a class="logo" href="/" aria-label="Логика Дома — на главную"><img class="logo-img" src="brand/logo-horizontal.svg" alt="Логика Дома"></a>
+    <a class="logo" href="/" aria-label="Нарисуем — будем жить — на главную"><img class="logo-img" src="brand/logo-horizontal.svg?v=2" alt="Нарисуем — будем жить"></a>
     <nav class="main" aria-label="Разделы">
       <button data-page="project" aria-current="page">Конструктор</button>
       <button data-page="projects">Проекты</button>
@@ -481,7 +481,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 
   <!-- конструктор -->
   <main class="page" id="page-project">
-    <section class="hero-home" id="hero" aria-label="Логика Дома"></section>
+    <section class="hero-home" id="hero" aria-label="Нарисуем — будем жить"></section>
     <section class="home-sec" id="about" aria-label="О проекте"></section>
     <div class="home-in work-t" id="workT"><div class="sec-t"><h2 data-tx="work.title">Конструктор дома</h2><span class="muted" data-tx="work.sub">Бесплатно и без регистрации: планировка, 3D, участок, оценка стоимости</span></div></div>
     <div class="work">
@@ -728,7 +728,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
     </div>
   </main>
   <footer class="site-foot"><div class="foot-grid">
-    <div><a class="logo" href="/"><img class="logo-img" src="brand/logo-horizontal.svg" alt="Логика Дома"></a><p>— технологичная платформа для выбора проектов, настройки и поиска проверенных подрядчиков.</p></div>
+    <div><a class="logo" href="/"><img class="logo-img" src="brand/logo-horizontal.svg?v=2" alt="Нарисуем — будем жить"></a><p>— технологичная платформа для выбора проектов, настройки и поиска проверенных подрядчиков.</p></div>
     <div><h4>Сервис</h4><a href="/">Конструктор дома</a><a href="/uslugi/podbor-stroitelnoj-kompanii/">Подбор строителя</a><a href="/uslugi/eskiznyj-proekt/">Эскизный проект</a><a href="/uslugi/raschet-stoimosti-doma/">Расчёт стоимости</a><a href="#projects">Каталог проектов</a></div>
     <div><h4>Компаниям</h4><a href="/uslugi/dlya-stroitelnyh-kompanij/">Заявки для строителей</a><a href="#company">Кабинет компании</a><a href="#join">Регистрация исполнителя</a><a href="#cab">Архитекторам</a></div>
     <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="#how">Как это работает</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы</a><a href="/kontakty/">Контакты</a><a href="/politika/">Политика обработки персональных данных</a><a href="/dokumenty/oferta-programma-rekomendacij/">Публичная оферта — Программа рекомендаций</a></div>
@@ -742,7 +742,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
     <header><div><h2>Подбор строителя</h2><div class="muted" id="leadStepT"></div></div><button class="x" value="cancel" aria-label="Закрыть">×</button></header>
     <div class="prog" id="leadProg"></div>
     <section data-step="0" class="q">
-      <label class="fld">Город, где будете строить<input id="lCity" list="cityList" autocomplete="address-level2" placeholder="Например, Пермь" required></label>
+      <label class="fld">Город, где будете строить<input id="lCity" list="cityList" autocomplete="address-level2" placeholder="Например, Тюмень" required></label>
       <datalist id="cityList"></datalist>
       <b>Участок в собственности?</b>
       <div class="opts" id="lPlot"><button type="button" class="opt" data-k="yes">Да</button><button type="button" class="opt" data-k="process">Оформляю</button><button type="button" class="opt" data-k="no">Ещё нет</button></div>
@@ -834,7 +834,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
       </div>
       <div id="aCompBox" class="q" hidden>
         <div class="row2"><label class="fld">Название компании<input name="company"></label><label class="fld">ИНН<input name="inn" inputmode="numeric"></label></div>
-        <div class="fld">Города и районы, где строите<div class="chips" id="aCities"></div><input name="regions" placeholder="Другие города через запятую: Нытва, Оса, Пермский край"></div>
+        <div class="fld">Города и районы, где строите<div class="chips" id="aCities"></div><input name="regions" placeholder="Другие города и районы через запятую"></div>
         <div class="fld">Аккредитация в банках (ипотека на строительство)<div class="row" style="gap:14px"><label class="chk"><input type="radio" name="accr" value="no" checked>Нет</label><label class="chk"><input type="radio" name="accr" value="yes">Есть</label></div>
           <div class="chips" id="aBanks" hidden></div></div>
         <label class="chk"><input type="checkbox" name="escrow">Готовы строить по эскроу-счёту (214-ФЗ для ИЖС)</label>

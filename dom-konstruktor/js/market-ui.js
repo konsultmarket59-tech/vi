@@ -101,23 +101,27 @@ const VBADGE = () => `<span class="verified" title="Планировку про�
 const VSTATUS = { requested: 'заявка принята, ждёт оплаты', paid: 'оплачено, скоро возьмём в работу', in_work: 'архитектор и инженер проверяют проект', verified: 'проверено', rejected: 'отклонено — менеджер расскажет, что поправить', outdated: 'проект изменён после проверки — отметка снята', none: 'отметка снята' };
 
 /* ---------- публикация и сохранение в кабинет: сначала фильтр качества ---------- */
-let pubVis = 'published', pubArch = false;
+let pubVis = 'published', pubArch = false, pubQ = null;
 const qLi = (lv, c) => `<li class="${lv}">${esc(c.txt)}${c.fid ? `<button type="button" data-fid="${esc(c.fid)}">показать</button>` : ''}</li>`;
 function qualityBox(q) {
+  pubQ = q;
   const el = $('#pubQ'); el.hidden = false; el.className = 'qbox' + (q.ok ? ' ok' : '');
   el.innerHTML = q.ok ? `<b>Проверка пройдена — проект можно сохранить</b>${q.warns.length ? `<span class="muted">Замечаний: ${q.warns.length}. Их можно поправить и позже.</span>` : ''}`
-    : `<b>${q.errs.length ? `Проект пока нельзя сохранить — исправьте ошибки (${q.errs.length})` : `Слишком много замечаний: ${q.warns.length} (допустимо до ${DK.QUALITY.maxWarn}) — исправьте хотя бы часть`}</b>
+    : `<b>${q.errs.length ? `Ошибки не дают опубликовать проект в каталоге (${q.errs.length})` : `Слишком много замечаний: ${q.warns.length} (допустимо до ${DK.QUALITY.maxWarn})`}</b>
+      <span class="muted">В кабинет проект сохранится и с ошибками — выберите «Только в моём кабинете». В каталог он попадёт после верификации: архитектор платформы проверит и исправит проект.</span>
       <ul>${q.errs.map(c => qLi('err', c)).join('')}${q.warns.slice(0, 12).map(c => qLi('warn', c)).join('')}</ul><div><button type="button" class="btn sm primary" id="qFix">Исправить в конструкторе</button></div>`;
   const fix = (fid) => { $('#pubDlg').close(); DK.goPage('project'); if (fid) DK.appApi.floor(fid); const c = $('#checks'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } };
   $$('button[data-fid]', el).forEach(b => b.onclick = () => fix(b.dataset.fid));
   if ($('#qFix')) $('#qFix').onclick = () => fix(null);
-  $('button[type=submit]', $('#pubForm')).disabled = !q.ok;
+  $('button[type=submit]', $('#pubForm')).disabled = !q.ok && pubVis === 'published';
 }
 function setVis(v) {
   pubVis = v; $$('#pubVis button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
   const P = DK.appApi.project(), upd = !!P.cloudId;
   $('#pubTitle').textContent = v === 'private' ? (upd ? 'Обновить проект в кабинете' : 'Сохранить проект в кабинет') : (upd ? 'Обновить и опубликовать' : 'Опубликовать проект');
   $('button[type=submit]', $('#pubForm')).textContent = v === 'private' ? 'Сохранить в кабинет' : 'Опубликовать';
+  // с ошибками можно сохранить только в кабинет
+  if (pubQ) $('button[type=submit]', $('#pubForm')).disabled = !pubQ.ok && v === 'published';
 }
 async function openPublish(vis) {
   if (!user) { openAuth(() => openPublish(vis), 'reg'); return; }
@@ -129,6 +133,7 @@ async function openPublish(vis) {
   $('#pErr').textContent = ''; $('#pubInfo').textContent = `${DK.fmtA(A.total)} м², ${DK.floorsOf(P).length} эт., ${DK.fmtM(A.outW)} × ${DK.fmtM(A.outD)} м${P.cloudId ? ' · обновит сохранённый проект' : ''}`;
   setVis(typeof vis === 'string' ? vis : 'published');
   $('#pubVerPrice').textContent = VPRICE();
+  pubQ = null;
   qualityBox(DK.quality(P));
   $('#pubDlg').showModal();
 }
@@ -179,7 +184,7 @@ async function openProject(id) {
     <div class="gal">${x.files.map(f => `<img src="${base}${esc(f)}" alt="">`).join('')}</div>
     <div class="box"><b>Проектное решение — эскиз</b><span>Данное проектное решение создано автоматизированной системой. Оно не является руководством к строительству и может использоваться только как эскиз: требует тщательной архитектурной и инженерной проработки.</span></div>
     ${x.about ? `<p>${esc(x.about)}</p>` : ''}
-    ${isVer(x) ? `<div class="box vbox">${DK.icon ? DK.icon('badge-check', 20) : ''}<div><b>Проверено платформой</b><span>Архитектор и инженер «Логики Дома» проверили планировку и конструктив${x.verify.fixed ? ' и внесли исправления' : ''}.</span></div></div>` : ''}
+    ${isVer(x) ? `<div class="box vbox">${DK.icon ? DK.icon('badge-check', 20) : ''}<div><b>Проверено платформой</b><span>Архитектор и инженер «Нарисуем — будем жить» проверили планировку и конструктив${x.verify.fixed ? ' и внесли исправления' : ''}.</span></div></div>` : ''}
     <div class="row">${stars(x.rating.avg, x.id, true)}<span class="muted" id="prRate">${x.rating.n ? x.rating.avg.toFixed(1) + ' из 5 · оценок: ' + x.rating.n : 'Оцените проект'}</span></div>
     <div class="box"><b>${money(x.price)}</b><span>${x.license === 'build' ? 'Право построить по эскизу: автор передаёт эскизный проект для строительства одного дома.' : 'Эскизный проект для ознакомления и доработки с архитектором.'} Оплата и передача — через площадку.</span></div>
     <div class="nav">${x.project ? '<button class="btn" id="prOpen">Открыть в конструкторе</button>' : '<span class="muted">Файл проекта откроется после оплаты.</span>'}<button class="btn gold" id="prReq">${x.price ? 'Запросить эскизный проект' : 'Связаться с автором'}</button></div>

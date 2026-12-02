@@ -4,12 +4,12 @@
 const DK = window.DK;
 const SW = 1754, SH = 1240; // А3 при ~106 dpi
 const MM = SW / 420; // пикселей в миллиметре листа
-// палитра и шрифты «Логики Дома» (logika-doma/DESIGN_SYSTEM.md, §12)
+// палитра и шрифты «Нарисуем — будем жить» (logika-doma/DESIGN_SYSTEM.md, §12)
 const INK = '#242832', MUTED = '#5B6272', CUT = '#A3A9B7', LINE = '#E4E8EF', BORDER = '#D9DEE8', NAVY = '#19317B', CYAN = '#26C6C8', BLUE = '#2784EB', CORAL = '#F05C78', GREEN = '#2FB35A';
 const FD = (w, sz) => `${w} ${sz}px Manrope, system-ui, sans-serif`, FB = (w, sz, it) => `${it ? 'italic ' : ''}${w} ${sz}px Inter, system-ui, sans-serif`;
 const FRAME = { l: 20 * MM, t: 5 * MM, r: 5 * MM, b: 5 * MM }; // рамка: слева 20 мм под подшивку, остальные 5 мм
 const COLR = 95 * MM; // правая колонка листа плана
-const BRAND = { logo: "brand/logo-horizontal.svg", mark: "brand/mark.png" };
+const BRAND = { logo: "brand/logo-horizontal.svg?v=2", mark: "brand/mark.svg?v=2" };
 // дисклеймер на каждом материале: проектные решения собирает автоматизированная система
 const DISC_SHORT = 'Проектное решение создано автоматизированной системой. Не является руководством к строительству: это эскиз, требует тщательной архитектурной и инженерной проработки.';
 const imgCache = {};
@@ -118,12 +118,12 @@ function sheet(title, num, total, opt) {
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, SW, SH);
   g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(FRAME.l, FRAME.t, SW - FRAME.l - FRAME.r, SH - FRAME.t - FRAME.b);
-  // штамп: знак | «Логика Дома · Эскизный проект» / название листа и дата | «Лист N / всего»
+  // штамп: знак | «Нарисуем — будем жить · Эскизный проект» / название листа и дата | «Лист N / всего»
   const bw = 185 * MM, bh = 27 * MM, bx = SW - FRAME.r - bw, by = SH - FRAME.b - bh, c1 = 64 / 440 * bw, c3 = 92 / 440 * bw;
   g.fillStyle = '#fff'; g.fillRect(bx, by, bw, bh); g.lineWidth = 2; g.strokeRect(bx, by, bw, bh);
   g.beginPath(); g.moveTo(bx + c1, by); g.lineTo(bx + c1, by + bh); g.moveTo(bx + bw - c3, by); g.lineTo(bx + bw - c3, by + bh); g.moveTo(bx + c1, by + bh / 2); g.lineTo(bx + bw - c3, by + bh / 2); g.stroke();
   g.textBaseline = 'middle'; g.textAlign = 'left';
-  g.fillStyle = NAVY; g.font = FD(700, 21); g.fillText('Логика Дома · Эскизный проект', bx + c1 + 14, by + bh / 4, bw - c1 - c3 - 28);
+  g.fillStyle = NAVY; g.font = FD(700, 21); g.fillText('Нарисуем — будем жить · Эскизный проект', bx + c1 + 14, by + bh / 4, bw - c1 - c3 - 28);
   g.fillStyle = INK; g.font = FB(500, 19); g.fillText(title, bx + c1 + 14, by + bh * 3 / 4, bw - c1 - c3 - 110);
   g.fillStyle = '#7A8193'; g.font = FB(400, 15); g.textAlign = 'right'; g.fillText(ym(), bx + bw - c3 - 14, by + bh * 3 / 4); g.textAlign = 'center';
   g.fillText('Лист', bx + bw - c3 / 2, by + bh * 0.3); g.fillStyle = INK; g.font = FD(600, 28); g.fillText(num + ' / ' + total, bx + bw - c3 / 2, by + bh * 0.66);

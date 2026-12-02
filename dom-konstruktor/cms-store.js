@@ -8,7 +8,7 @@ module.exports = function cmsStore(DATA, C, CFG) {
   const FILE = path.join(DATA, 'cms.json');
   const read = () => { try { return Object.assign({ pages: {}, site: {} }, JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch (e) { return { pages: {}, site: {} }; } };
   const write = (d) => fs.writeFileSync(FILE, JSON.stringify(d, null, 1));
-  const OWNER = (CFG && CFG.owner) || {}, BRAND = (CFG && CFG.brand) || 'Логика Дома';
+  const OWNER = (CFG && CFG.owner) || {}, BRAND = (CFG && CFG.brand) || 'Нарисуем — будем жить';
   const RESERVED = /^\/(api|css|js|img|data|media|crm|admin|index)(\/|\.|$)/;
   const KINDS = { home: 'Главная', list: 'Раздел', service: 'Услуга', post: 'Статья', page: 'Страница' };
 
@@ -66,7 +66,7 @@ module.exports = function cmsStore(DATA, C, CFG) {
   function remove(p) { const st = read(); if (defaults()[p]) throw new Error('Исходную страницу удалить нельзя — снимите с публикации или сбросьте правки'); delete st.pages[p]; write(st); }
   function reset(p) { const st = read(); delete st.pages[p]; write(st); return get(p); }
   const SITE_KEYS = ['phone', 'email', 'city', 'address', 'legal', 'inn', 'hours', 'vk', 'telegram', 'whatsapp', 'max', 'youtube', 'dzen', 'metrika', 'gsc', 'yandexVerify', 'footerNote', 'heroImage', 'heroAlt', 'socialPopup', 'socialTitle', 'socialText', 'socialDelay'];
-  function site() { const s = read().site || {}; return Object.assign({ phone: OWNER.phone || '', email: OWNER.email || '', city: OWNER.city || 'Пермь, работаем по России', legal: OWNER.name || BRAND }, s); }
+  function site() { const s = read().site || {}; return Object.assign({ phone: OWNER.phone || '', email: OWNER.email || '', city: OWNER.city || 'Работаем по всей России', legal: OWNER.name || BRAND }, s); }
   function saveSite(d) { const st = read(); st.site = {}; SITE_KEYS.forEach(k => { if (d[k] != null) st.site[k] = String(d[k]).slice(0, 500); }); write(st); return site(); }
   // тексты сайта из реестра js/texts.js: { ключ: текст }; пустой — значит текст по умолчанию
   function texts() { return read().texts || {}; }

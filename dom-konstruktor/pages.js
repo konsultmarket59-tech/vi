@@ -9,9 +9,9 @@ module.exports = function pages(ctx) {
   const { send, PUBLIC_URL, ROOT, DATA } = ctx;
   const C = require('./content.js');
   // настройки бренда — те же, что у конструктора (js/config.js)
-  const cfg = (() => { const sb = { window: {} }; sb.DK = sb.window.DK = {}; try { vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'config.js'), 'utf8'), sb); } catch (e) { /* по умолчанию */ } return sb.window.DK.CONFIG || { brand: 'Логика Дома', owner: {} }; })();
+  const cfg = (() => { const sb = { window: {} }; sb.DK = sb.window.DK = {}; try { vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'config.js'), 'utf8'), sb); } catch (e) { /* по умолчанию */ } return sb.window.DK.CONFIG || { brand: 'Нарисуем — будем жить', owner: {} }; })();
   const store = ctx.cms || require('./cms-store.js')(DATA, C, cfg);
-  const BRAND = cfg.brand || 'Логика Дома';
+  const BRAND = cfg.brand || 'Нарисуем — будем жить';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const base = (req) => PUBLIC_URL || ('https://' + ((req && req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || 'localhost'));
   const fmtDate = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -44,11 +44,11 @@ module.exports = function pages(ctx) {
     return '';
   }
 
-  /* ---------- иконки и логотип бренда «Логика Дома» ---------- */
+  /* ---------- иконки и логотип бренда «Нарисуем — будем жить» ---------- */
   const ICONS = {};
   try { fs.readdirSync(path.join(ROOT, 'brand', 'icons')).filter(f => f.endsWith('.svg')).forEach(f => { const m = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(fs.readFileSync(path.join(ROOT, 'brand', 'icons', f), 'utf8')); if (m) ICONS[f.slice(0, -4)] = m[1].replace(/\s*\n\s*/g, ''); }); } catch (e) { /* без иконок */ }
   const ic = (n, s) => `<svg class="ic" width="${s || 20}" height="${s || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
-  const LOGO = (h) => `<img src="/brand/logo-horizontal.svg" alt="${esc(BRAND)}" height="${h}" class="logo-img">`;
+  const LOGO = (h) => `<img src="/brand/logo-horizontal.svg?v=2" alt="${esc(BRAND)}" height="${h}" class="logo-img">`;
   // фон «сетка и узлы»: узел — точка Ø 10 на пересечении сетки 64 px
   const nodes = (list) => list.map(([x, y, c]) => `<i class="node" style="left:${x * 64 - 5}px;top:${y * 64 - 5}px;background:var(--ld-${c})"></i>`).join('');
   const SERVICE_ICON = { 'konstruktor-doma': 'layout-grid', 'podbor-stroitelnoj-kompanii': 'users', 'eskiznyj-proekt': 'file-text', 'raschet-stoimosti-doma': 'calculator', 'dlya-stroitelnyh-kompanij': 'building-2', 'dorabotka-eskiza-arhitektorom': 'compass' };
@@ -141,7 +141,7 @@ module.exports = function pages(ctx) {
 <meta property="og:type" content="${r.kind === 'post' ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canon)}"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:locale" content="ru_RU"><meta property="og:image" content="${esc(/^https?:/.test(og) ? og : b + og)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${r.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large'}">
 ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : ''}
-<link rel="icon" href="/brand/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"><meta name="theme-color" content="#19317B"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="icon" href="/brand/favicon-32.png?v=2" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=2"><meta name="theme-color" content="#19317B"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/brand/ld.css">
 <link rel="stylesheet" href="/css/pages.css">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${metrika(S)}${social(S, true)}</head>
@@ -260,7 +260,7 @@ ${disclaimerBox()}
 ${imgs.length ? `<figure class="proj-hero"><img src="${esc(imgs[0])}" alt="${esc(pr.title)} — ${imgs[0].includes('exterior') ? 'вид снаружи' : 'план этажа'}"></figure>${imgs.length > 1 ? `<div class="proj-thumbs">${imgs.slice(1).map((u, i) => `<a href="${esc(u)}"><img src="${esc(u)}" alt="${esc(pr.title)} — план ${i + 1} этажа" loading="lazy"></a>`).join('')}</div>` : ''}` : ''}
 <div class="tiles">${tile('ruler', 'Площадь помещений', DKfmt(pr.area) + ' м²')}${tile('layers', 'Этажей', pr.floors)}${f && f.sum[0] ? tile('bed-double', f.sum[0].t[0].toUpperCase() + f.sum[0].t.slice(1), f.sum[0].n) : ''}${pr.size ? tile('maximize', 'Габариты', esc(pr.size)) : ''}</div>
 ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(pr.about)}</p></section>` : ''}</div>
-<aside class="proj-side">${verified(pr) ? `<div class="vbox">${ic('badge-check', 20)}<div><b>Проверено платформой</b><small>Архитектор и инженер «Логики Дома» проверили планировку и при необходимости исправили</small></div></div>` : ''}
+<aside class="proj-side">${verified(pr) ? `<div class="vbox">${ic('badge-check', 20)}<div><b>Проверено платформой</b><small>Архитектор и инженер «Нарисуем — будем жить» проверили планировку и при необходимости исправили</small></div></div>` : ''}
 <div class="price-box"><small>Эскизный проект</small><b>${pr.price ? Number(pr.price).toLocaleString('ru-RU') + ' ₽' : 'бесплатно'}</b><span class="muted">${pr.license === 'build' ? 'Право построить один дом по эскизу' : 'Эскиз для ознакомления и доработки'}</span></div>
 <a class="btn primary lg full" href="/#project=${esc(pr.id)}">Открыть в конструкторе</a><a class="btn secondary full" href="/#lead">Подобрать подрядчика</a>${ex}</aside></div>
 <section class="more-sec"><h2>Другие проекты</h2><div class="cards">${projects().filter(x => x.id !== pr.id).slice(0, 3).map(projCard).join('')}</div></section>` });

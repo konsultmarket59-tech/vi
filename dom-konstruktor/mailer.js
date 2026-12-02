@@ -15,7 +15,7 @@ module.exports = function mailer(DATA) {
     return new Promise((resolve, reject) => {
       let sock = PORT === 465 ? tls.connect(PORT, H, { servername: H }) : net.connect(PORT, H), buf = '', step = 0, secure = PORT === 465;
       const boundary = 'b' + crypto.randomBytes(8).toString('hex');
-      const msg = [`From: ${hdr('Логика Дома')} <${FROM}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, 'MIME-Version: 1.0', `Date: ${new Date().toUTCString()}`,
+      const msg = [`From: ${hdr('Нарисуем — будем жить')} <${FROM}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, 'MIME-Version: 1.0', `Date: ${new Date().toUTCString()}`,
         `Message-ID: <${crypto.randomBytes(8).toString('hex')}@${FROM.split('@')[1] || 'localhost'}>`, `Content-Type: multipart/alternative; boundary="${boundary}"`, '',
         `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64(text).replace(/.{76}/g, '$&\r\n'),
         `--${boundary}`, 'Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64(html || text.replace(/\n/g, '<br>')).replace(/.{76}/g, '$&\r\n'), `--${boundary}--`, ''].join('\r\n');

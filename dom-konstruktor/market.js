@@ -32,11 +32,12 @@ module.exports = function market(ctx) {
   function adminOk(req) { const k = req.headers['x-admin-key'] || ''; return ADMIN_KEY && k.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY)); }
   const projFile = (id) => /^[\w-]+$/.test(id) ? path.join(PROJ, id, 'project.json') : null;
   const allProjects = () => fs.readdirSync(PROJ).map(id => readJSON(path.join(PROJ, id, 'project.json'), null)).filter(Boolean);
-  // заказ эскизного проекта автоматически публикует проект в каталоге (если он проходит проверку качества)
+  // заказ эскизного проекта автоматически публикует проект в каталоге — если он без ошибок или уже проверен платформой
   function publishOnSketch(pr, u) {
     if (pr.status === 'published' || pr.status === 'blocked') return false;
     const q = quality ? quality(pr.project) : { ok: true, errs: [] };
-    if (!q.ok) { tg(TG_OWNER, `Автопубликация из-за эскиза не прошла (проверка качества): «${pr.title}» — ${q.errs.length ? q.errs[0].txt : 'замечания'} — ${u.name}, ${u.email}`); return false; }
+    const okQ = q.ok || (pr.verify && pr.verify.status === 'verified');
+    if (!okQ) { tg(TG_OWNER, `Автопубликация из-за эскиза не прошла (ошибки, нужна верификация): «${pr.title}» — ${q.errs.length ? q.errs[0].txt : 'замечания'} — ${u.name}, ${u.email}`); return false; }
     pr.status = 'published'; pr.updatedAt = new Date().toISOString();
     tg(TG_OWNER, `Проект автоматически опубликован в каталоге (заказ эскизного проекта): «${pr.title}» — ${u.name}, ${u.email}`);
     return true;
@@ -120,16 +121,17 @@ module.exports = function market(ctx) {
         // продажа проектных решений и вознаграждение — только архитекторам с подтверждённым статусом
         const canSell = u.archStatus === 'verified';
         if (!canSell && (+d.price || 0) > 0) return send(res, 403, { ok: false, error: 'Продавать проектное решение и получать вознаграждение могут только архитекторы с подтверждённым статусом. Опубликуйте проект бесплатно или подайте заявку архитектора в кабинете.' }), true;
-        // фильтр качества: с ошибками проекта не сохраняем — интерфейс предлагает исправить
+        // качество: с ошибками проект сохраняется только в кабинет; в каталог — без ошибок или после верификации (проверенный и не изменённый)
         const q = quality ? quality(d.project) : { ok: true, errs: [], warns: [], score: 100 };
-        if (!q.ok) return send(res, 422, { ok: false, error: q.errs.length ? `Исправьте ошибки в проекте (${q.errs.length}): ${q.errs[0].txt}` : `Слишком много замечаний (${q.warns.length}) — исправьте хотя бы часть`, quality: q }), true;
         // повторное сохранение своего проекта — обновляем его
         const old = d.id && projFile(String(d.id)) ? readJSON(projFile(String(d.id)), null) : null;
         if (old && old.owner !== u.id) return send(res, 403, { ok: false, error: 'Это не ваш проект' }), true;
         if (old && old.status === 'blocked') return send(res, 403, { ok: false, error: 'Проект заблокирован модератором' + (old.blockReason ? ': ' + old.blockReason : '') }), true;
-        const id = old ? old.id : 'p' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), dir = path.join(PROJ, id); fs.mkdirSync(dir, { recursive: true });
         // проверенный проект изменили — отметка «Проверено» больше не относится к нему
-        const changed = old && JSON.stringify(old.project) !== JSON.stringify(d.project);
+        const changed = old ? JSON.stringify(old.project) !== JSON.stringify(d.project) : true;
+        const vOk = !!(old && old.verify && old.verify.status === 'verified' && !changed);
+        if (!q.ok && d.visibility !== 'private' && !vOk) return send(res, 422, { ok: false, error: (q.errs.length ? `В проекте ошибки (${q.errs.length}): ${q.errs[0].txt}. ` : `Слишком много замечаний (${q.warns.length}). `) + 'С ошибками проект сохраняется только в кабинет — в каталог он попадёт после верификации: архитектор платформы проверит и исправит его.', quality: q }), true;
+        const id = old ? old.id : 'p' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), dir = path.join(PROJ, id); fs.mkdirSync(dir, { recursive: true });
         if (old) (old.files || []).forEach(fn => { try { fs.unlinkSync(path.join(dir, fn)); } catch (e) { /* нет файла */ } });
         const files = [];
         const im = d.images || {};
@@ -248,7 +250,7 @@ module.exports = function market(ctx) {
           pr.price = Math.max(0, Math.min(1e6, Math.round(+d.price)));
         }
         if (pr.status === 'blocked' && d.status) return send(res, 403, { ok: false, error: 'Проект заблокирован модератором' + (pr.blockReason ? ': ' + pr.blockReason : '') }), true;
-        if (d.status === 'published' && quality) { const q = quality(pr.project); if (!q.ok) return send(res, 422, { ok: false, error: 'Сначала исправьте ошибки в проекте', quality: q }), true; }
+        if (d.status === 'published' && quality) { const q = quality(pr.project), vOk = pr.verify && pr.verify.status === 'verified'; if (!q.ok && !vOk) return send(res, 422, { ok: false, error: 'В каталог — только проекты без ошибок или после верификации. С ошибками проект остаётся в кабинете; закажите верификацию — архитектор платформы проверит и исправит его.', quality: q }), true; }
         if (['published', 'hidden', 'private'].includes(d.status)) pr.status = d.status;
         if (str(d.title)) pr.title = str(d.title, 120);
         // архитектор проекта: из каталога платформы (id) или свой — по почте
@@ -260,7 +262,7 @@ module.exports = function market(ctx) {
           const reg = byId || list.find(q => String(q.email).toLowerCase() === email);
           pr.team = (pr.team || []).filter(m => m.email !== email && (!reg || m.id !== reg.id));
           pr.team.push({ id: reg ? reg.id : null, email, name: reg ? reg.name : email, at: new Date().toISOString() });
-          if (ctx.mail) ctx.mail(email, `Доступ к проекту «${pr.title}»`, `Здравствуйте!\n\n${u.name} добавил(а) вас архитектором проекта «${pr.title}» на платформе «Логика Дома».\n${reg ? 'Проект — в вашем личном кабинете, раздел «Проекты клиентов»: можно открыть в конструкторе и выгрузить файлы для ArchiCAD.' : 'Зарегистрируйтесь с этой почтой — проект появится в личном кабинете, раздел «Проекты клиентов».'}\n${PUBLIC_URL || ''}\n\nЛогика Дома`);
+          if (ctx.mail) ctx.mail(email, `Доступ к проекту «${pr.title}»`, `Здравствуйте!\n\n${u.name} добавил(а) вас архитектором проекта «${pr.title}» на платформе «Нарисуем — будем жить».\n${reg ? 'Проект — в вашем личном кабинете, раздел «Проекты клиентов»: можно открыть в конструкторе и выгрузить файлы для ArchiCAD.' : 'Зарегистрируйтесь с этой почтой — проект появится в личном кабинете, раздел «Проекты клиентов».'}\n${PUBLIC_URL || ''}\n\nНарисуем — будем жить`);
         }
         if (d.removeArch) pr.team = (pr.team || []).filter(m => m.id !== d.removeArch && m.email !== d.removeArch);
         if (d.verify) {

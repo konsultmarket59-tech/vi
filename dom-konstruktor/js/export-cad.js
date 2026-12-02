@@ -165,7 +165,7 @@ DK.exportIFC = function (p, opts) {
   });
   E('IFCRELAGGREGATES', istr(guid()), OH, '$', '$', building, `(${storeys.join(',')})`);
   const A = DK.areas(p);
-  pset(building, 'Логика Дома — эскиз', { 'Общая площадь, м²': Math.round(A.total * 10) / 10, 'Этажей': DK.floorsOf(p).length, 'Материал стен': wallMat, 'Кровля': (p.roof && p.roof.type) || '', 'Уклон кровли, °': (p.roof && p.roof.pitch) || 0, 'Высота этажа в чистоте, мм': p.hClear, 'Примечание': 'Кровлю, фундамент и узлы достройте в BIM-программе' });
+  pset(building, 'Нарисуем — будем жить — эскиз', { 'Общая площадь, м²': Math.round(A.total * 10) / 10, 'Этажей': DK.floorsOf(p).length, 'Материал стен': wallMat, 'Кровля': (p.roof && p.roof.type) || '', 'Уклон кровли, °': (p.roof && p.roof.pitch) || 0, 'Высота этажа в чистоте, мм': p.hClear, 'Примечание': 'Кровлю, фундамент и узлы достройте в BIM-программе' });
 
   const d = new Date().toISOString().slice(0, 19);
   return `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME(${istr((opts.name || 'dom') + '.ifc')},'${d}',(${istr(DK.CONFIG.brand)}),(${istr(DK.CONFIG.brand)}),'LogikaDoma export','LogikaDoma','');\nFILE_SCHEMA(('IFC2X3'));\nENDSEC;\nDATA;\n` +
@@ -247,7 +247,7 @@ DK.exportDXF = function (p, opts) {
     line('STAMP', sx + m(120), sy, sx + m(120), sy + m(40));
     line('STAMP', sx, sy + m(10), sx + m(185), sy + m(10)); line('STAMP', sx, sy + m(25), sx + m(120), sy + m(25));
     line('STAMP', sx + m(120), sy + m(25), sx + m(185), sy + m(25)); line('STAMP', sx + m(140), sy + m(10), sx + m(140), sy + m(40)); line('STAMP', sx + m(162), sy + m(10), sx + m(162), sy + m(40));
-    text('STAMP', sx + m(4), sy + m(7), m(4), 'Логика Дома · Эскизный проект');
+    text('STAMP', sx + m(4), sy + m(7), m(4), 'Нарисуем — будем жить · Эскизный проект');
     text('STAMP', sx + m(124), sy + m(7), m(3), today);
     text('STAMP', sx + m(4), sy + m(19), m(3.5), title.slice(0, 48));
     text('STAMP', sx + m(4), sy + m(34), m(4), sheetName);

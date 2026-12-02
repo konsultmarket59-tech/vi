@@ -1,4 +1,4 @@
-/* Линейные иконки бренда «Логика Дома»: Lucide (ISC, brand/icons/LICENSE-lucide.txt), штрих 1,5 px, цвет — currentColor.
+/* Линейные иконки бренда «Нарисуем — будем жить»: Lucide (ISC, brand/icons/LICENSE-lucide.txt), штрих 1,5 px, цвет — currentColor.
    DK.icon('house', 20) → строка <svg>. Набор собирается из brand/icons/*.svg. */
 (function () {
 'use strict';

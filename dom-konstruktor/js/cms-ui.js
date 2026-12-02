@@ -45,7 +45,7 @@ const RT_CMDS = [['bold', 'Ж', 'Жирный'], ['italic', 'К', 'Курсив'
 /* ---------- SEO и GEO: проверка страницы ---------- */
 const plain = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 function seo(r) {
-  const brand = (window.DK && DK.CONFIG && DK.CONFIG.brand) || 'Логика Дома';
+  const brand = (window.DK && DK.CONFIG && DK.CONFIG.brand) || 'Нарисуем — будем жить';
   const title = r.seoTitle || `${r.title || ''} — ${brand}`, desc = r.desc || '', bl = r.blocks || [];
   const html = bl.map(b => [b.html, b.left, b.right].filter(Boolean).join(' ')).join(' ');
   const text = [r.lead, plain(html)].concat(bl.flatMap(b => [b.text, b.title, b.caption].concat((b.items || []).flatMap(x => [x.title, x.text, x.q, x.a])))).filter(Boolean).join(' ');
@@ -366,7 +366,7 @@ async function renderSite() {
   <div class="box"><h2 style="margin-top:0">Соцсети</h2><div class="grid2">${fld('vk', 'ВКонтакте', 'https://vk.com/…')}${fld('telegram', 'Telegram', 'https://t.me/…')}${fld('whatsapp', 'WhatsApp', 'https://wa.me/7…')}${fld('max', 'MAX', 'https://max.ru/…')}${fld('youtube', 'YouTube')}${fld('dzen', 'Дзен')}</div>
     <h2>Окно «Подпишитесь на нас»</h2><input type="hidden" name="socialPopup" value="${s.socialPopup === '0' ? '0' : '1'}">
     <label class="row"><input type="checkbox" id="sSocOn"${s.socialPopup === '0' ? '' : ' checked'}> показывать посетителям окно с соцсетями, которые заполнены выше</label>
-    ${fld('socialTitle', 'Заголовок', 'Подпишитесь на «Логику Дома»')}${fld('socialText', 'Текст', 'Идеи планировок, разборы проектов и цены на стройку — в наших соцсетях.')}${fld('socialDelay', 'Через сколько секунд показать', '30')}
+    ${fld('socialTitle', 'Заголовок', 'Подпишитесь на «Нарисуем — будем жить»')}${fld('socialText', 'Текст', 'Идеи планировок, разборы проектов и цены на стройку — в наших соцсетях.')}${fld('socialDelay', 'Через сколько секунд показать', '30')}
     <div class="muted">Окно появится один раз через заданное время или когда человек прокрутит половину страницы. Закрыли — снова через 14 дней, перешли в соцсеть — через год.</div>
     <h2>Фото на главной</h2><div class="row" style="align-items:flex-end;gap:10px">${s.heroImage ? `<img src="${esc(s.heroImage)}" alt="" style="width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:8px">` : '<span class="muted">Сейчас — рендер дома из конструктора</span>'}
       <input type="hidden" name="heroImage" value="${esc(s.heroImage || '')}"><button type="button" class="btn sm" id="sHero">Выбрать из медиатеки</button>${s.heroImage ? '<button type="button" class="btn sm ghost" id="sHeroX">Вернуть рендер</button>' : ''}</div>

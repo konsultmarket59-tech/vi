@@ -594,7 +594,7 @@ function bind() {
       const pid = (DK.Market.sketchId && DK.Market.sketchId()) || P.cloudId, lk = await DK.Market.unlocked(pid, 'ep');
       skLock = lk && !lk.ok ? lk.x : null; if (!lk) skLock = { none: true };
       const mark = (c) => { if (!skLock) return c.toDataURL('image/jpeg', 0.85); const t = document.createElement('canvas'); t.width = 1200; t.height = Math.round(1200 * c.height / c.width); const g = t.getContext('2d'); g.drawImage(c, 0, 0, t.width, t.height);
-        g.save(); g.translate(t.width / 2, t.height / 2); g.rotate(-0.5); g.font = '700 110px Manrope, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(25,49,123,.16)'; g.fillText('ОБРАЗЕЦ', 0, 0); g.font = '600 34px Manrope, sans-serif'; g.fillText('Логика Дома · выгрузка после оплаты', 0, 60); g.restore(); return t.toDataURL('image/jpeg', 0.8); };
+        g.save(); g.translate(t.width / 2, t.height / 2); g.rotate(-0.5); g.font = '700 110px Manrope, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(25,49,123,.16)'; g.fillText('ОБРАЗЕЦ', 0, 0); g.font = '600 34px Manrope, sans-serif'; g.fillText('Нарисуем — будем жить · выгрузка после оплаты', 0, 60); g.restore(); return t.toDataURL('image/jpeg', 0.8); };
       $('#skSheets').innerHTML = skPages.map((c, i) => `<img src="${mark(c)}" alt="Лист ${i + 1}">`).join('');
       $$('#skSheets img').forEach(im => im.onclick = () => im.classList.toggle('big'));
       $('#skStep').textContent = `Готово: ${skPages.length} листов` + (skLock ? (skLock.none ? ' — образец; выгрузка PDF — из личного кабинета у сохранённого проекта' : ' — образец; PDF откроется после оплаты') : '');
@@ -631,7 +631,7 @@ function bind() {
   $$('[data-act="lead"]').forEach(b => b.onclick = openLead);
   $$('[data-act="join"]').forEach(b => b.onclick = () => $('#joinDlg').showModal());
   window.addEventListener('hashchange', () => location.hash ? hashRoute() : page('project', true));
-  $('#ownerLine').textContent = [C.owner.phone, C.owner.email, C.owner.city || 'Пермь, работаем по России'].filter(Boolean).join(' · ');
+  $('#ownerLine').textContent = [C.owner.phone, C.owner.email, C.owner.city || 'Работаем по всей России'].filter(Boolean).join(' · ');
   $('#cityList').innerHTML = DK.CITIES.map(c => `<option value="${esc(c)}">`).join('');
   bindLead(); bindCatalog();
 }

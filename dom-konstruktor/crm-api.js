@@ -220,7 +220,7 @@ module.exports = function crm(ctx) {
           for (const c of cs) {
             const to = new Set([c.email].concat(accs.filter(a => a.companyId === c.id).map(a => a.email)).filter(Boolean));
             for (const addr of to) await mail(addr, `Запрос расчёта: дом ${area}, ${(l.client || {}).city || l.answers.city}`,
-              `Здравствуйте!\n\nНовый запрос на расчёт стоимости дома ${area} (${(l.client || {}).city || l.answers.city}).\n${(l.brief || []).slice(0, 4).join('\n')}\n${r.message ? '\nКомментарий: ' + r.message + '\n' : ''}\nЭскизный проект, техзадание и форма расчёта — в личном кабинете: ${site()}/#company\n\nЛогика Дома`);
+              `Здравствуйте!\n\nНовый запрос на расчёт стоимости дома ${area} (${(l.client || {}).city || l.answers.city}).\n${(l.brief || []).slice(0, 4).join('\n')}\n${r.message ? '\nКомментарий: ' + r.message + '\n' : ''}\nЭскизный проект, техзадание и форма расчёта — в личном кабинете: ${site()}/#company\n\nНарисуем — будем жить`);
           }
           return json(res, Object.assign({}, l, { grade: grade(l), leadPrice: leadPrice(l), homeValue: homeValue(l) })), true;
         }
@@ -265,7 +265,7 @@ module.exports = function crm(ctx) {
             log({ published: 'опубликован', hidden: 'скрыт', blocked: 'заблокирован: ' + pr.blockReason, private: 'только в кабинете автора' }[d.status]);
             pr.status = d.status;
             const ow = users().find(x => x.id === pr.owner);
-            if (ow && d.status === 'blocked') mail(ow.email, `Проект «${pr.title}» снят с публикации`, `Здравствуйте!\n\nПроект «${pr.title}» снят модератором: ${pr.blockReason}.\nИсправьте проект в конструкторе и напишите нам — мы проверим ещё раз.\n\nЛогика Дома`);
+            if (ow && d.status === 'blocked') mail(ow.email, `Проект «${pr.title}» снят с публикации`, `Здравствуйте!\n\nПроект «${pr.title}» снят модератором: ${pr.blockReason}.\nИсправьте проект в конструкторе и напишите нам — мы проверим ещё раз.\n\nНарисуем — будем жить`);
           }
           // верификация: оплачено → в работе (архитектор правит в конструкторе) → проверено или отклонено
           const VST = { requested: 'заявка', paid: 'оплачено', in_work: 'в работе', verified: 'проверено', rejected: 'отклонено', none: 'снята' };
@@ -278,8 +278,8 @@ module.exports = function crm(ctx) {
             v.log = (v.log || []).concat({ at: now(), by: u.name, text: VST[d.verify] + (note ? ': ' + note : '') });
             log('верификация: ' + VST[d.verify] + (note ? ' — ' + note : ''));
             const ow = users().find(x => x.id === pr.owner);
-            if (ow && d.verify === 'verified') mail(ow.email, `Проект «${pr.title}» проверен`, `Здравствуйте!\n\nАрхитектор и инженер «Логики Дома» проверили проект «${pr.title}»${v.fixed ? ' и внесли исправления' : ''}. В каталоге у него теперь отметка «Проверено».${note ? '\n\nКомментарий: ' + note : ''}\n\nЕсли вы измените проект, отметка снимется — верификацию можно будет заказать снова.\n\nЛогика Дома`);
-            if (ow && d.verify === 'rejected') mail(ow.email, `Верификация проекта «${pr.title}»`, `Здравствуйте!\n\nПроект «${pr.title}» не прошёл верификацию${note ? ': ' + note : ''}.\nМенеджер свяжется с вами и расскажет, что поправить.\n\nЛогика Дома`);
+            if (ow && d.verify === 'verified') mail(ow.email, `Проект «${pr.title}» проверен`, `Здравствуйте!\n\nАрхитектор и инженер «Нарисуем — будем жить» проверили проект «${pr.title}»${v.fixed ? ' и внесли исправления' : ''}. В каталоге у него теперь отметка «Проверено».${note ? '\n\nКомментарий: ' + note : ''}\n\nЕсли вы измените проект, отметка снимется — верификацию можно будет заказать снова.\n\nНарисуем — будем жить`);
+            if (ow && d.verify === 'rejected') mail(ow.email, `Верификация проекта «${pr.title}»`, `Здравствуйте!\n\nПроект «${pr.title}» не прошёл верификацию${note ? ': ' + note : ''}.\nМенеджер свяжется с вами и расскажет, что поправить.\n\nНарисуем — будем жить`);
           }
           // исправления архитектора платформы: сохраняются в проект автора, пока идёт верификация
           if (d.project && d.project.poly) {
@@ -324,10 +324,10 @@ module.exports = function crm(ctx) {
           const kind = credits.KINDS[d.kind] ? d.kind : '', c = credits.issue(+d.n, email, u.name, str(d.note, 200), kind);
           if (!c) return send(res, 409, { ok: false, error: kind ? `Свободных кодов на ${credits.KINDS[kind]} нет — выпустите новые` : `Свободных кодов на ${+d.n} нет — выпустите новые` }), true;
           if (kind) {
-            const sent = await mail(email, `Код на ${credits.KINDS[kind]} — Логика Дома`, `Здравствуйте!\n\nСпасибо за оплату. Ваш код: ${c.code}\n\nВ личном кабинете на сайте «Логика Дома» у вашего проекта нажмите «${kind === 'ep' ? 'Эскизный проект PDF' : 'Файлы для ArchiCAD'}» и введите код — выгрузка откроется для этого проекта, повторные выгрузки после правок — без доплаты.\n\n${PUBLIC_URL}/#cab\n\nЛогика Дома`);
+            const sent = await mail(email, `Код на ${credits.KINDS[kind]} — Нарисуем — будем жить`, `Здравствуйте!\n\nСпасибо за оплату. Ваш код: ${c.code}\n\nВ личном кабинете на сайте «Нарисуем — будем жить» у вашего проекта нажмите «${kind === 'ep' ? 'Эскизный проект PDF' : 'Файлы для ArchiCAD'}» и введите код — выгрузка откроется для этого проекта, повторные выгрузки после правок — без доплаты.\n\n${PUBLIC_URL}/#cab\n\nНарисуем — будем жить`);
             return json(res, { ok: true, code: c, sent: !!sent }), true;
           }
-          const sent = await mail(email, `Код на ${c.n} визуализаций — Логика Дома`, `Здравствуйте!\n\nСпасибо за покупку. Ваш код: ${c.code}\n\nВведите его в личном кабинете на сайте «Логика Дома» (раздел «Реалистичные визуализации») — на баланс начислится ${c.n} визуализаций.\n${PUBLIC_URL ? PUBLIC_URL + '/#cab' : ''}\n\nЛогика Дома`);
+          const sent = await mail(email, `Код на ${c.n} визуализаций — Нарисуем — будем жить`, `Здравствуйте!\n\nСпасибо за покупку. Ваш код: ${c.code}\n\nВведите его в личном кабинете на сайте «Нарисуем — будем жить» (раздел «Реалистичные визуализации») — на баланс начислится ${c.n} визуализаций.\n${PUBLIC_URL ? PUBLIC_URL + '/#cab' : ''}\n\nНарисуем — будем жить`);
           return json(res, { ok: true, code: c, sent: !!sent }), true;
         }
         if (p === '/api/crm/viz/void' && M === 'POST') return credits.voidCode(d.code) ? json(res, { ok: true }) : send(res, 409, { ok: false, error: 'Код уже активирован или не найден' }), true;
