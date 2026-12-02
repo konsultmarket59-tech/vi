@@ -35,7 +35,12 @@ const app = {
   siteSel() { renderSite(); },
   live() { refreshInfo(); if (v3 && view !== 'plan') v3.rebuild(); },
   toast,
-  setTool(t, arg) { plan.setTool(t, arg); $$('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t))); hint(); },
+  setTool(t, arg) { plan.setTool(t, arg); $$('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+    // подпись в выпадающем списке инструментов + закрыть список
+    const src = $(`[data-tool="${t}"]`), lbl = $('#toolDdLabel');
+    if (lbl) lbl.textContent = src ? src.textContent.trim() : (t === 'furn' && arg && DK.FURN[arg] ? 'Мебель: ' + DK.FURN[arg].n : lbl.textContent);
+    const dd = $('#toolDd'); if (dd) { dd.classList.remove('open'); const l = $('#toolList'); if (l) l.hidden = true; const bb = $('#toolDdBtn'); if (bb) bb.setAttribute('aria-expanded', 'false'); }
+    hint(); },
   paint3d(key) {
     const F = facadeEdit(); F.paint = F.paint || {};
     const cur = F.paint[key] || null, order = [null, 'accent', 'plinth', 'main'];
@@ -529,6 +534,12 @@ function bind() {
     // второй свет выбирается с этажа выше — переходим на него
     if (b.dataset.tool === 'light2' && !DK.lightBelow(P, fid)) { const up = DK.lightAbove(P, fid); if (up) setFloor(up); else { toast('Второй свет — когда есть этаж выше'); return; } }
     app.setTool(b.dataset.tool); });
+  // инструменты — выпадающий список: открыть/закрыть, клик мимо — закрыть
+  const toolDd = $('#toolDd'), toolDdBtn = $('#toolDdBtn');
+  if (toolDd && toolDdBtn) {
+    toolDdBtn.onclick = (e) => { e.stopPropagation(); const open = toolDd.classList.toggle('open'); $('#toolList').hidden = !open; toolDdBtn.setAttribute('aria-expanded', String(open)); };
+    document.addEventListener('click', (e) => { if (!toolDd.contains(e.target) && toolDd.classList.contains('open')) { toolDd.classList.remove('open'); $('#toolList').hidden = true; toolDdBtn.setAttribute('aria-expanded', 'false'); } });
+  }
   $('#optDimOpen').addEventListener('change', (e) => { opts.dimOpen = e.target.checked; plan.render(); });
   // палитра мебели
   $('#furnPal').innerHTML = DK.FURN_GROUPS.map(g => `<details${g === 'Гостиная' ? ' open' : ''}><summary>${esc(g)}</summary><div class="row">${Object.entries(DK.FURN).filter(([, f]) => f.g === g).map(([k, f]) => `<button class="btn sm" data-furn="${k}">${esc(f.n)}</button>`).join('')}</div></details>`).join('');

@@ -143,8 +143,13 @@ body.v-plan #vizBtn,body.v-site #vizBtn{display:none}.viz-btn{background:linear-
 @media (max-width:980px){.ab-cols{grid-template-columns:1fr}.ab-actors{grid-template-columns:1fr}}
 @media (max-width:640px){#about{padding:48px 0 16px}.ab-cols>div{padding:18px}.ab-head{text-align:left}}
 details.more{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0}details.more>summary{cursor:pointer;color:var(--brand);font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px}details.more>summary::-webkit-details-marker{display:none}details.more>summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}details.more[open]>summary::after{transform:rotate(-135deg)}details.more[open]>summary{margin-bottom:4px}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.tools .btn{padding:7px 6px}
+.tool-dd{position:relative}
+.tool-dd-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.tool-dd-btn svg{flex:none;transition:transform .25s ease}
+.tool-dd.open .tool-dd-btn svg{transform:rotate(180deg)}
+.tool-dd .tools{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 6px);display:grid;grid-template-columns:1fr;gap:4px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 18px 40px -12px rgba(13,26,69,.35);max-height:320px;overflow:auto}
+.tool-dd .tools[hidden]{display:none}
+.tool-dd .tools .btn{padding:8px 10px;text-align:left;justify-content:flex-start}
 .layers{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;font-size:12px}
 .layers div{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line)}
 .layers div:last-child{border-bottom:0;font-weight:700;background:var(--sheet)}
@@ -517,7 +522,9 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 
         <div class="grp" data-v="plan">
           <h3>Инструменты</h3>
-          <div class="tools">
+          <div class="tool-dd" id="toolDd">
+            <button type="button" class="btn tool-dd-btn" id="toolDdBtn" aria-haspopup="listbox" aria-expanded="false"><span id="toolDdLabel">Выбор</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="tools" id="toolList" role="listbox" hidden>
             <button class="btn" data-tool="select">Выбор</button>
             <button class="btn" data-tool="wall">Перегородка</button>
             <button class="btn" data-tool="door">Дверь</button>
@@ -535,6 +542,7 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
             <button class="btn" data-tool="xstair">Лестница наружная</button>
             <button class="btn" data-tool="balcony">Балкон</button>
             <button class="btn" data-tool="garage">Гараж</button>
+            </div>
           </div>
           <div class="muted">Лоджия — назначение помещения у наружной стены на 2 этаже и выше.</div>
           <label class="fld">Лестница<select id="stairType"></select></label>
