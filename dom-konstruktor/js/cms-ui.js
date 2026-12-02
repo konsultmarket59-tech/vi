@@ -5,7 +5,7 @@
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dt = (s) => s ? new Date(s).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-let api, toast, me, main, list = [], cur = null, curPath = null, dirty = false, slugTouched = false, filter = { kind: '', q: '' };
+let api, toast, me, main, list = [], cur = null, curPath = null, dirty = false, slugTouched = false, filter = { kind: '', q: '' }, homeTexts = {}, homeSite = {};
 const KIND = { home: 'Главная', list: 'Раздел', service: 'Услуга', post: 'Статья', page: 'Страница' };
 
 /* ---------- транслит для адресов ---------- */
@@ -114,6 +114,8 @@ async function edit(p) {
   if (!(await leave())) return;
   const r = await api('/api/crm/cms/page?path=' + encodeURIComponent(p));
   cur = JSON.parse(JSON.stringify(r)); curPath = r.path; slugTouched = true; dirty = false;
+  // для главной подгружаем тексты блоков и настройки (фото первого экрана) — правятся прямо в редакторе страницы
+  if (cur.kind === 'home') { try { homeTexts = await api('/api/crm/cms/texts'); homeSite = await api('/api/crm/cms/site'); } catch (e) { homeTexts = {}; homeSite = {}; } }
   history.replaceState(null, '', '#cms:' + r.path); drawEditor();
 }
 
@@ -127,7 +129,12 @@ function drawEditor() {
     ${r.custom && !r.isNew ? '<button class="btn ghost" id="cDel" style="color:var(--err);border-color:var(--err)">Удалить</button>' : ''}${!r.custom && r.edited ? '<button class="btn ghost" id="cReset">Вернуть исходный текст</button>' : ''}
     <button class="btn primary" id="cSave">Сохранить</button></div>
   <div class="cms-grid"><div class="cms-main">
-    ${home ? `<div class="box"><b>Главная — это конструктор.</b><p class="muted" style="margin:6px 0 0">Здесь задаются заголовок, описание и картинка для поиска и соцсетей. Тексты интерфейса конструктора правятся в коде.</p></div>` : `
+    ${home ? `<div class="box"><b>Главная — это конструктор.</b><p class="muted" style="margin:6px 0 0">Ниже — фото первого экрана и тексты каждого блока главной: правьте прямо здесь, сохранение общей кнопкой «Сохранить». Справа — заголовок, описание и картинка для поиска и соцсетей.</p></div>
+    <div class="box cms-fields"><h2 style="margin-top:0">Фото первого экрана</h2>
+      ${imgField('heroImage', 'Фото (горизонтальное, от 1200 px; очистите поле — вернётся рендер дома из конструктора)', homeSite.heroImage)}
+      <label class="f">Описание фото (alt) для поиска<input id="hHeroAlt" value="${esc(homeSite.heroAlt || '')}" placeholder="Двухэтажный дом из газобетона"></label></div>
+    <div class="box"><h2 style="margin-top:0">Тексты блоков главной</h2><div class="muted" style="margin-bottom:6px">Серым внутри поля — текст по умолчанию: очистите поле, чтобы вернуть его. Кнопка ↺ — сбросить поле.</div>
+      <form id="hTexts">${textFieldsHtml(homeTexts)}</form></div>` : `
     <div class="box cms-fields"><label class="f">Заголовок страницы (H1)<input data-k="title" value="${esc(r.title)}"></label>
       <label class="f">Короткое название — в меню, карточках и хлебных крошках<input data-k="name" value="${esc(r.name || '')}" placeholder="${esc(r.title)}"></label>
       <label class="f">Короткий ответ в начале страницы <span class="muted">— 1–3 предложения: его цитируют поиск и нейросети</span><textarea data-k="lead" rows="3">${esc(r.lead || '')}</textarea></label>
@@ -155,7 +162,12 @@ function drawEditor() {
   if ($('#cReset')) $('#cReset').onclick = async () => { if (!confirm('Вернуть исходный текст и SEO? Ваши правки этой страницы пропадут.')) return; await api('/api/crm/cms/reset', { path: r.path }); dirty = false; toast('Исходный текст возвращён'); edit(r.path); };
   $$('[data-k]', main).forEach(inp => { const k = inp.dataset.k; inp.oninput = inp.onchange = () => { r[k] = inp.type === 'checkbox' ? inp.checked : inp.value; if (k === 'title' && r.isNew && !slugTouched) { $('#cSlug').value = slugify(inp.value); setSlug(); } touch(); }; });
   if ($('#cSlug')) $('#cSlug').oninput = () => { slugTouched = true; setSlug(); touch(); };
-  bindImgs(main, (k, v) => { r[k] = v; touch(); });
+  bindImgs(main, (k, v) => { if (home && (k === 'heroImage')) { touch(); return; } r[k] = v; touch(); });
+  if (home) {
+    $$('#hTexts [name]').forEach(i => { i.oninput = () => touch(); });
+    $$('#hTexts [data-reset]').forEach(b => b.onclick = () => { const f = $(`#hTexts [name="${b.dataset.reset}"]`); if (f) { f.value = ''; touch(); } });
+    if ($('#hHeroAlt')) $('#hHeroAlt').oninput = () => touch();
+  }
   if ($('#cBlocks')) drawBlocks();
   side();
 }
@@ -309,6 +321,13 @@ async function save() {
   const r = cur;
   if (!String(r.title || '').trim()) return toast('Заполните заголовок страницы');
   try {
+    // главная: вместе со страницей сохраняем тексты блоков и фото первого экрана
+    if (r.kind === 'home') {
+      const d = {}; $$('#hTexts [name]').forEach(i => { if (i.value.trim()) d[i.name] = i.value; });
+      await api('/api/crm/cms/texts', d, 'PUT'); homeTexts = d;
+      const hi = $('.imgf[data-img=heroImage] .imgv', main), ha = $('#hHeroAlt');
+      homeSite = await api('/api/crm/cms/site', Object.assign({}, homeSite, { heroImage: (hi ? hi.value : '').trim(), heroAlt: (ha ? ha.value : '').trim() }), 'PUT');
+    }
     const out = await api('/api/crm/cms/page', { path: curPath, rec: Object.assign({}, r, { path: r.path }) }, 'PUT');
     cur = JSON.parse(JSON.stringify(out)); curPath = out.path; dirty = false; slugTouched = true;
     history.replaceState(null, '', '#cms:' + out.path);
@@ -340,14 +359,18 @@ async function previewPage() {
 
 /* ---------- тексты сайта: главная, «О проекте», шаги, конструктор — всё из реестра js/texts.js ---------- */
 let textsQ = '';
+// поля текстов по группам реестра js/texts.js — общие для «Текстов сайта» и встроенного редактора главной
+function textFieldsHtml(vals, boxed) {
+  return (window.DK && DK.TEXT_GROUPS || []).map(g => `<div class="tgrp${boxed ? ' box' : ''}"><h2 style="margin-top:0">${esc(g.g)}</h2>${g.items.map(it => `<label class="f tfld" data-s="${esc((g.g + ' ' + it.n + ' ' + it.d).toLowerCase())}"><span class="row" style="justify-content:space-between">${esc(it.n)}<button type="button" class="btn sm ghost" data-reset="${esc(it.k)}" title="Вернуть текст по умолчанию">↺</button></span>
+      ${it.long ? `<textarea name="${esc(it.k)}" rows="${Math.min(8, Math.max(2, Math.ceil(String(it.d).length / 90)))}" placeholder="${esc(it.d)}">${esc(vals[it.k] || '')}</textarea>` : `<input name="${esc(it.k)}" value="${esc(vals[it.k] || '')}" placeholder="${esc(it.d)}">`}</label>`).join('')}</div>`).join('');
+}
 async function renderTexts() {
   if (!(await leave())) return;
   const cur = await api('/api/crm/cms/texts'), G = window.DK && DK.TEXT_GROUPS || [];
   main.innerHTML = `<div class="row"><button class="btn sm ghost" id="tBack">← Контент</button><h1 style="margin:0">Тексты сайта</h1></div>
-  <div class="box"><div class="muted">Здесь — тексты главной страницы, блока «О проекте», «5 шагов к дому» (их подробности и цены показывает страница «Услуги»), конструктора и баннера. Серым внутри поля — текст по умолчанию: оставьте поле пустым, чтобы его вернуть. Статьи, услуги, документы и другие страницы правятся в «Контенте» как обычно.</div>
+  <div class="box"><div class="muted">Здесь — тексты главной страницы, блока «О проекте», «5 шагов к дому» (их подробности и цены показывает страница «Услуги»), конструктора и баннера. Серым внутри поля — текст по умолчанию: оставьте поле пустым, чтобы его вернуть. Те же поля есть и в редакторе «Главной». Статьи, услуги, документы и другие страницы правятся в «Контенте» как обычно.</div>
     <div class="row" style="margin-top:10px"><input id="tQ" placeholder="Поиск по текстам" style="max-width:320px" value="${esc(textsQ)}"><span style="flex:1"></span><button class="btn primary" id="tSave">Сохранить</button></div></div>
-  <form id="tForm">${G.map(g => `<div class="box tgrp"><h2 style="margin-top:0">${esc(g.g)}</h2>${g.items.map(it => `<label class="f tfld" data-s="${esc((g.g + ' ' + it.n + ' ' + it.d).toLowerCase())}"><span class="row" style="justify-content:space-between">${esc(it.n)}<button type="button" class="btn sm ghost" data-reset="${esc(it.k)}" title="Вернуть текст по умолчанию">↺</button></span>
-      ${it.long ? `<textarea name="${esc(it.k)}" rows="${Math.min(8, Math.max(2, Math.ceil(String(it.d).length / 90)))}" placeholder="${esc(it.d)}">${esc(cur[it.k] || '')}</textarea>` : `<input name="${esc(it.k)}" value="${esc(cur[it.k] || '')}" placeholder="${esc(it.d)}">`}</label>`).join('')}</div>`).join('')}</form>`;
+  <form id="tForm">${textFieldsHtml(cur, true)}</form>`;
   $('#tBack').onclick = () => renderList();
   const filter = () => { const q = textsQ.toLowerCase(); $$('.tfld').forEach(l => { l.hidden = q && !l.dataset.s.includes(q) && !String(l.querySelector('[name]').value).toLowerCase().includes(q); }); $$('.tgrp').forEach(b => { b.hidden = !$$('.tfld', b).some(l => !l.hidden); }); };
   $('#tQ').oninput = (e) => { textsQ = e.target.value; filter(); }; filter();
