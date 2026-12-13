@@ -212,3 +212,8 @@ tr:last-child td{border-bottom:0}
 /* заголовки — Montserrat SemiBold, H1 — заглавными буквами */
 h1,h2,h3,h4{font-family:var(--font-display);font-weight:600 !important}
 h1{text-transform:uppercase;letter-spacing:.01em}
+
+/* фирменная бирюза: градиентные кнопки с анимацией цвета */
+.btn.primary,.btn.gold{background:linear-gradient(120deg,#1ECDDC 0%,#196B85 55%,#1ECDDC 125%);background-size:230% 230%;background-position:0% 50%;border-color:transparent;transition:background-position .5s ease,box-shadow .3s ease,transform .12s ease}
+.btn.primary:hover,.btn.gold:hover{background-position:92% 50%;box-shadow:0 12px 30px -10px rgba(30,205,220,.55)}
+.btn.primary:active,.btn.gold:active{transform:scale(.98)}

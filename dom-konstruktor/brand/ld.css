@@ -23,7 +23,7 @@
 /* ---- colors ---- */
 :root{
 /* Base — brand book "Основные цвета" */
---ld-navy:#19317B;--ld-navy-700:#132662;--ld-navy-900:#0D1A45;--ld-navy-50:#EEF1F9;
+--ld-navy:#196B85;--ld-navy-700:#14596D;--ld-navy-900:#0E4656;--ld-navy-50:#E9F6F8;
 --ld-white:#FFFFFF;--ld-graphite:#242832;--ld-tech-gray:#D9DEE8;--ld-soft-bg:#F5F6F8;
 /* Accent "узлы и сигналы" */
 --ld-cyan:#26C6C8;--ld-cyan-50:#E6F8F8;--ld-blue:#2784EB;--ld-blue-50:#E9F2FD;
