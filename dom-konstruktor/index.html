@@ -979,3 +979,74 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 @media (max-width:980px){.blind{grid-template-columns:1fr;gap:24px}.life-grid{grid-template-columns:1fr 1fr}.pace-grid{grid-template-columns:1fr 1fr;gap:20px}.pro2{grid-template-columns:1fr}.qf-row{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.blind-grid{grid-template-columns:1fr}.life-grid{grid-template-columns:1fr}.pace-grid{grid-template-columns:1fr}.qf-row{grid-template-columns:1fr}}
 </style>
+<style>
+/* ============ дизайн-пасс: чистый минимализм ============ */
+:root{--vk-soft:#F5F6F8;--vk-ink:#101828;--vk-accent:#0FA3B1}
+body{color:var(--vk-ink)}
+/* единый контейнер и ритм секций */
+.home-in{max-width:1180px}
+.home-sec{padding:0}
+#about{padding:108px 0 100px}
+#steps{background:var(--vk-soft);padding:104px 0}
+#homeMore{padding:100px 0 84px}
+.work-t{padding-top:92px}
+.mid section{margin-bottom:96px}
+.mid section:last-child{margin-bottom:0}
+/* hero: полный экран, воздух, вертикаль по центру */
+.hero-home{min-height:calc(100svh - 64px)}
+.hero-in{max-width:1180px;min-height:inherit;display:flex;align-items:center;padding:80px 32px}
+.hero-main{max-width:740px}
+.hero-main h1{font:600 clamp(34px,4.4vw,58px)/1.06 var(--display);letter-spacing:.015em}
+.hero-main p{font:300 clamp(18px,1.6vw,21px)/1.65 var(--text);max-width:580px;margin:28px 0 0}
+.hero-cta{margin-top:38px;gap:14px}
+.hero-free{font:600 15px var(--display) !important;margin:36px 0 0 !important;opacity:.95 !important}
+.hero-priv{font-size:13px !important;margin:10px 0 0 !important;opacity:.72 !important}
+.btn{border-radius:12px}
+.btn.big{border-radius:16px;padding:16px 28px;font-size:15.5px}
+.btn.ow{background:rgba(255,255,255,.14);border-color:transparent}
+.btn.ow:hover{background:rgba(255,255,255,.26)}
+/* «надбровье» вместо синих подзаголовков-ссылок */
+.can-sub,.mid-head .can-sub{font:600 13px var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--vk-accent);margin:0 0 14px}
+.can-lead,.mid-lead{max-width:680px;font-size:16.5px;line-height:1.7}
+.mid-head{margin-bottom:34px}
+.mid-head h2{font-size:clamp(28px,3vw,40px);letter-spacing:.005em}
+/* карточки: меньше скругления, без рамок, мягкая тень на сером фоне */
+.lifec{background:#fff;border:0;border-radius:14px;padding:26px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 14px 34px -18px rgba(16,24,40,.12)}
+.lifec h3{font-size:18.5px}
+.lifec p{font-size:14.5px;line-height:1.6}
+.ab-cols>div,.pro2>div{background:#fff;border:0;border-radius:14px;padding:26px 28px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 14px 34px -18px rgba(16,24,40,.12)}
+.pro2 h3{font-size:17px}
+.faq-l details{border:0;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 26px -16px rgba(16,24,40,.10);padding:18px 22px}
+.faq-l summary{font-size:16.5px}
+/* списки с галочками вместо точек */
+.ab-list{gap:12px}
+.ab-list li{font-size:15px;line-height:1.55}
+.ab-list li::before{content:'✓';background:none;width:auto;height:auto;border-radius:0;color:#2FB35A;font:700 14px/1 var(--text);margin-top:3px}
+.ab-list.paid li::before{color:#F49A38}
+.plist{gap:12px}
+.plist li{font-size:15px;padding-left:22px}
+.plist li::before{content:'✓';position:absolute;left:0;top:1px;width:auto;height:auto;background:none;border-radius:0;color:#2FB35A;font:700 14px/1 var(--text)}
+.plist.paid li::before{color:#F49A38}
+/* «Не выбирайте дом вслепую» — воздух и крупнее */
+.blind{gap:64px}
+.blind h2{font-size:clamp(30px,3.2vw,44px);line-height:1.12}
+.blind-lead{font-size:18px;line-height:1.7;margin-bottom:40px}
+.numi{padding:26px 0;border-top-color:#E4E8EF}
+.numi b{font-size:12px;letter-spacing:.08em}
+.numi h3{font-size:20px;margin-bottom:8px}
+.numi p{font-size:15px}
+.can-t{font-size:clamp(28px,3vw,40px)}
+/* шаги темпа крупнее */
+.pacei{padding:22px 0 0}
+.pacei b{font-size:12px;letter-spacing:.08em}
+.pacei h3{font-size:18px;margin:14px 0 8px}
+.pacei p{font-size:14px}
+/* поиск над проектами — плашка с тенью без рамки */
+.qf-row{border:0;border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 14px 34px -18px rgba(16,24,40,.12);padding:18px;margin-bottom:26px}
+/* заголовки секций */
+.sec-t{margin-bottom:28px}
+.sec-t h2{font-size:clamp(26px,2.6vw,34px)}
+/* мобильный ритм */
+@media (max-width:980px){#about{padding:72px 0 64px}#steps{padding:72px 0}#homeMore{padding:68px 0 56px}.work-t{padding-top:64px}.mid section{margin-bottom:64px}}
+@media (max-width:640px){.hero-in{padding:64px 16px}.blind{gap:32px}}
+</style>

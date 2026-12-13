@@ -53,7 +53,7 @@ function go(k) {
   requestAnimationFrame(place); setTimeout(place, 320);
 }
 function start() { ui(); on = true; hole.hidden = box.hidden = false; const w = $('.work'); if (w) { const r = w.getBoundingClientRect(); if (r.top > 80 || r.bottom < 200) w.scrollIntoView({ block: 'start' }); } setTimeout(() => go(0), 250); }
-function stop() { on = false; if (hole) hole.hidden = box.hidden = true; }
+function stop() { on = false; if (hole) hole.hidden = box.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) { /* приватный режим */ } }
 DK.tour = start;
 function init() {
   // кнопка «Как пользоваться» над конструктором
