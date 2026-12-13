@@ -380,13 +380,13 @@ dialog::backdrop{background:rgba(31,33,37,.45)}
 @keyframes nodeP{0%,100%{box-shadow:0 0 0 0 rgba(39,132,235,0)}50%{box-shadow:0 0 0 7px rgba(39,132,235,.12)}}
 .hero-in{position:relative;width:100%;max-width:1264px;margin:0 auto;padding:96px 32px 64px}
 .hero-main{max-width:640px}
-.hero-main h1{font:600 clamp(34px,4.6vw,60px)/1.08 var(--display);letter-spacing:.01em;text-transform:uppercase;color:#fff;margin:0;text-shadow:0 2px 24px rgba(13,26,69,.35)}
+.hero-main h1{font:600 clamp(30px,3.9vw,54px)/1.12 var(--display);letter-spacing:.01em;text-transform:uppercase;color:#fff;margin:0;text-shadow:0 2px 24px rgba(13,26,69,.35)}
 /* все заголовки — Montserrat SemiBold, H1 — заглавными буквами */
 h1,h2,h3,h4{font-family:var(--display);font-weight:600 !important}
 h1{text-transform:uppercase;letter-spacing:.01em}
-.hero-main p{font:300 clamp(18px,1.7vw,22px)/1.5 var(--text);color:#fff;margin:18px 0 0;opacity:.95}
-.hero-free{font:600 clamp(15px,1.4vw,18px) var(--display) !important;color:#fff;margin:18px 0 0 !important;opacity:.92 !important;letter-spacing:.02em}
-.hero-pro{font-size:13.5px !important;line-height:1.5 !important;opacity:.85 !important;margin:16px 0 0 !important;max-width:620px}
+.hero-main p{font:300 clamp(18px,1.7vw,22px)/1.5 var(--text);color:#fff;margin:16px 0 0;opacity:.95}
+.hero-free{font:600 clamp(15px,1.4vw,18px) var(--display) !important;color:#fff;margin:20px 0 0 !important;opacity:.92 !important;letter-spacing:.02em}
+.hero-priv{font-size:13.5px !important;line-height:1.5 !important;opacity:.8 !important;margin:8px 0 0 !important}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .btn.w{background:#fff;color:var(--brand);border-color:#fff}.btn.w:hover{background:#EEF1F9}
 .btn.ow{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.75);backdrop-filter:blur(4px)}.btn.ow:hover{background:rgba(255,255,255,.18)}
@@ -929,3 +929,53 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 <script src="js/tour.js"></script>
 </body>
 </html>
+<style>
+/* «Не выбирайте дом вслепую» */
+.blind{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:48px;margin-bottom:8px}
+.blind h2{font-size:clamp(28px,3vw,42px);line-height:1.15;margin:0}
+.blind-lead{font-size:17px;line-height:1.6;color:#3B4150;margin:0 0 28px;max-width:640px}
+.blind-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
+.numi{display:flex;gap:16px;padding:22px 0;border-top:1px solid var(--line)}
+.numi b{font:600 13px var(--text);color:var(--ld-cyan,#26C6C8);padding-top:4px}
+.numi h3{font-size:19px;margin:0 0 6px}
+.numi p{margin:0;font-size:14.5px;line-height:1.5;color:#5B6272}
+/* «Что можно сделать с ВайбДом3D» */
+.can-t{font-size:clamp(26px,2.8vw,38px);margin:0 0 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.can-t img{height:.82em;width:auto;display:block}
+.can-sub{font:600 16px var(--display);color:var(--brand);margin:0 0 10px}
+.can-lead{font-size:15.5px;line-height:1.6;color:#3B4150;max-width:780px;margin:0 0 22px}
+/* блоки после конструктора */
+.mid section{margin-bottom:72px}
+.mid-head{margin-bottom:26px}
+.mid-head h2{font-size:clamp(26px,2.8vw,38px);margin:0 0 8px}
+.mid-lead{max-width:780px;font-size:16px;line-height:1.65;margin:8px 0 0}
+.life-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.lifec{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px}
+.lifec h3{font-size:18px;margin:0 0 8px}
+.lifec p{margin:0;font-size:14px;line-height:1.55;color:#5B6272}
+.pace-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 24px}
+.pacei{border-top:1px solid var(--line);padding:18px 0 0}
+.pacei b{font:600 13px var(--text);color:var(--ld-cyan,#26C6C8)}
+.pacei h3{font-size:17.5px;margin:12px 0 8px}
+.pacei p{margin:0;font-size:13.5px;line-height:1.5;color:#5B6272}
+.pro2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.pro2>div{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px}
+.pro2 h3{font-size:17px;margin:0 0 12px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.plist li{font-size:14.5px;line-height:1.5;color:#3B4150;padding-left:18px;position:relative}
+.plist li::before{content:'';position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:#2FB35A}
+.plist.paid li::before{background:#F49A38}
+/* поиск проектов над примерами */
+.qf-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:20px}
+.qf-row .fld{margin:0}
+/* вопросы и ответы */
+.faq-l{max-width:860px}
+.faq-l details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:10px}
+.faq-l summary{cursor:pointer;font:600 16px var(--display);color:var(--brand);list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq-l summary::-webkit-details-marker{display:none}
+.faq-l summary::after{content:'+';font-size:20px;color:var(--ld-cyan,#26C6C8);flex:none}
+.faq-l details[open] summary::after{content:'–'}
+.faq-l details p{margin:10px 0 2px;font-size:14.5px;line-height:1.6;color:#3B4150}
+@media (max-width:980px){.blind{grid-template-columns:1fr;gap:24px}.life-grid{grid-template-columns:1fr 1fr}.pace-grid{grid-template-columns:1fr 1fr;gap:20px}.pro2{grid-template-columns:1fr}.qf-row{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.blind-grid{grid-template-columns:1fr}.life-grid{grid-template-columns:1fr}.pace-grid{grid-template-columns:1fr}.qf-row{grid-template-columns:1fr}}
+</style>

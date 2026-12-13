@@ -106,74 +106,91 @@ function hero() {
     <div class="hero-in"><div class="hero-main">
       <h1>${esc(T('hero.h1'))}</h1>
       <p>${esc(T('hero.sub'))}</p>
+      <div class="hero-cta"><button class="btn big w" type="button" id="heroStart">${esc(T('hero.btn1'))} ${ic('chevron-right', 16)}</button><button class="btn big ow" type="button" id="heroAsk">${esc(T('hero.btn2'))}</button></div>
       <p class="hero-free">${esc(T('hero.free'))}</p>
-      <div class="hero-cta"><button class="btn big w" type="button" id="heroStart">${esc(T('hero.btn1'))} ${ic('chevron-right', 16)}</button></div>
-      <p class="hero-pro">${esc(T('hero.pro'))}</p></div>
-      <div class="hero-qf"><div class="hqf-t"><b>${esc(T('hero.qf'))}</b><button class="hqf-all" type="button" id="hqfAll">${esc(T('hero.qfAll'))} ${ic('arrow-right', 14)}</button></div>
-        <form class="qf-in" id="hqf">${DK.qfHtml()}<button class="btn primary" type="submit">${ic('search', 16)}Найти</button></form></div>
+      <p class="hero-priv">${esc(T('hero.priv'))}</p></div>
       ${own ? '' : `<span class="hero-cap">${esc(T('hero.cap'))}</span>`}</div>`;
   $('#heroStart').onclick = toWork;
-  // поиск проектов поверх фото
-  $('#hqf').onsubmit = (e) => { e.preventDefault(); const f = {}; $$('[data-qf]', e.target).forEach(x => { f[x.dataset.qf] = x.value; }); DK.Market.setFilter && DK.Market.setFilter(f); DK.goPage('projects'); };
-  $('#hqfAll').onclick = () => DK.goPage('projects');
+  // «Получить консультацию» — анкета подбора (кнопка в шапке сайта)
+  $('#heroAsk').onclick = () => { const b = document.querySelector('[data-act="lead"]'); if (b) b.click(); };
 }
-function steps() {
-  const s = $('#steps'); if (!s) return;
-  s.innerHTML = `<div class="home-in"><div class="sec-t"><h2>${esc(T('steps.title'))}</h2><a class="btn tertiary" href="/uslugi/#shagi">${esc(T('steps.more'))} ${ic('arrow-right', 14)}</a></div>
-    <div class="stepcard">${pathHtml()}<div class="how-body">${DK.HOW_STEPS.map(stepHtml).join('')}</div></div></div>`;
-  const sp = stepper(s, { delay: 8000, manual: true }); sp.show(0);
-  // автопрокрутка шагов — когда блок появился на экране
-  if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); sp.start(); } }, { threshold: 0.4 }); io.observe(s); } else sp.start();
-}
-/* о проекте: три участника платформы, затем текстом — что бесплатно и что платно, и призыв.
-   Плавный моушн: блоки появляются при прокрутке (ab-rev), карточки участников подсвечиваются по очереди */
+function steps() { /* секция «5 шагов» на главной заменена блоками mid(): «Дом для вашей жизни» и далее */ }
+/* о проекте: «Не выбирайте дом вслепую» с четырьмя пунктами, затем «Что можно сделать с ВайбДом3D» — бесплатно и в кабинете; тексты — в CRM.
+   Плавный моушн: блоки появляются при прокрутке (ab-rev) */
 function about() {
   const a = $('#about'); if (!a) return;
   const items = (k) => DK.tList ? DK.tList(k).map(x => `<li>${esc(x)}</li>`).join('') : '';
-  const person = (n, icon, tone, d) => `<article class="ab-person ab-rev tone-${tone}" style="--d:${d}s" data-person>
-      <div class="ab-p-head"><span class="ab-p-ic">${ic(icon, 22)}</span><b>${esc(T('ab.p' + n + '.t'))}</b></div>
-      <p class="ab-p-pain"><small>Как обычно</small>${esc(T('ab.p' + n + '.pain'))}</p>
-      <p class="ab-p-gain">${ic('sparkles', 16)}<span>${esc(T('ab.p' + n + '.gain'))}</span></p></article>`;
+  const num = (n) => `<div class="numi ab-rev" style="--d:${n * 0.08}s"><b>${String(n).padStart(2, '0')}</b><div><h3>${esc(T('blind' + n + '.t'))}</h3><p>${esc(T('blind' + n + '.d'))}</p></div></div>`;
   a.innerHTML = `<div class="home-in about">
-    <div class="ab-head ab-rev"><small class="over">${esc(T('ab.over'))}</small><h2>${esc(T('ab.title'))}</h2><p class="ab-lead">${esc(T('ab.lead'))}</p></div>
-    <h3 class="ab-actors-t ab-rev" style="--d:.08s">${esc(T('ab.actorsT'))}</h3>
-    <div class="ab-actors">${person(1, 'user', 'blue', .14)}${person(2, 'compass', 'cyan', .26)}${person(3, 'hammer', 'orange', .38)}</div>
-    <div class="ab-pricing ab-rev" style="--d:.08s">
-      <p class="ab-pricing-t">${esc(T('ab.foot'))}</p>
+    <div class="blind">
+      <h2 class="ab-rev">${esc(T('blind.t'))}</h2>
+      <div><p class="blind-lead ab-rev" style="--d:.08s">${esc(T('blind.lead'))}</p>
+      <div class="blind-grid">${num(1)}${num(2)}${num(3)}${num(4)}</div></div>
+    </div>
+    <div class="ab-rev" style="--d:.1s;margin-top:64px">
+      <h2 class="can-t">${esc(T('can.t'))}<img src="brand/logo-horizontal.svg?v=3" alt="ВайбДом3D"></h2>
+      <p class="can-sub">${esc(T('can.sub'))}</p>
+      <p class="can-lead">${esc(T('can.lead'))}</p>
       <div class="ab-cols">
         <div><b>${ic('check', 18)}${esc(T('ab.freeT'))}</b><ul class="ab-list">${items('ab.free')}</ul></div>
         <div class="paid"><b>${ic('lock', 18)}${esc(T('ab.paidT'))}</b><ul class="ab-list paid">${items('ab.paid')}</ul></div>
       </div>
-      <div class="hero-cta ab-cta"><button class="btn primary big" type="button" id="abStart">${esc(T('ab.btn1'))} ${ic('chevron-right', 16)}</button><a class="btn big" href="/uslugi/">${esc(T('ab.btn2'))}</a></div>
+      <div class="ab-foot"><p>${esc(T('ab.foot'))}</p><div class="hero-cta"><button class="btn primary big" type="button" id="abStart">${esc(T('ab.btn1'))} ${ic('chevron-right', 16)}</button><a class="btn big" href="/uslugi/">${esc(T('ab.btn2'))}</a></div></div>
     </div>
   </div>`;
   $('#abStart').onclick = toWork;
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // плавное появление при прокрутке
   const rev = $$('.ab-rev', a);
   if (reduced || !('IntersectionObserver' in window)) rev.forEach(el => el.classList.add('in'));
   else {
-    const ro = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: 0.18 });
+    const ro = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: 0.15 });
     rev.forEach(el => ro.observe(el));
   }
-  // карточки участников подсвечиваются по очереди; наведение — фиксирует карточку
-  const ps = $$('[data-person]', a); let pi = 0, pt = null;
-  const cur = (k) => { pi = k; ps.forEach((p, n) => p.classList.toggle('cur', n === pi)); };
-  if (ps.length && !reduced) {
-    const tick = () => cur((pi + 1) % ps.length);
-    pt = setInterval(tick, 5200); cur(0);
-    ps.forEach((p, n) => p.addEventListener('pointerenter', () => { clearInterval(pt); cur(n); pt = setInterval(tick, 5200); }));
+}
+
+/* блоки после конструктора: «Дом для вашей жизни», «Что останется у вас», «Двигайтесь в своём темпе», эскиз против профпроекта */
+function mid() {
+  const s = $('#steps'); if (!s) return;
+  const cards = (k) => [1, 2, 3, 4].map(n => `<article class="lifec ab-rev" style="--d:${n * 0.07}s"><h3>${esc(T(k + n + '.t'))}</h3><p>${esc(T(k + n + '.d'))}</p></article>`).join('');
+  const head = (t, sub, lead) => `<div class="mid-head ab-rev"><h2>${esc(T(t))}</h2><p class="can-sub">${esc(T(sub))}</p><p class="muted mid-lead">${esc(T(lead))}</p></div>`;
+  const pace = (n) => `<div class="pacei ab-rev" style="--d:${n * 0.06}s"><b>${String(n).padStart(2, '0')}</b><h3>${esc(T('pace' + n + '.t'))}</h3><p>${esc(T('pace' + n + '.d'))}</p></div>`;
+  const lines = (k) => DK.tList(k).map(x => `<li>${esc(x)}</li>`).join('');
+  s.innerHTML = `<div class="home-in mid">
+    <section>${head('life.t', 'life.sub', 'life.lead')}<div class="life-grid">${cards('life')}</div></section>
+    <section>${head('keep.t', 'keep.sub', 'keep.lead')}<div class="life-grid">${cards('keep')}</div></section>
+    <section><div class="mid-head ab-rev"><h2>${esc(T('pace.t'))}</h2><p class="muted mid-lead">${esc(T('pace.lead'))}</p></div><div class="pace-grid">${pace(1)}${pace(2)}${pace(3)}${pace(4)}${pace(5)}</div></section>
+    <section><h2 class="ab-rev" style="max-width:860px">${esc(T('pro.t'))}</h2><div class="pro2 ab-rev" style="--d:.1s">
+      <div><h3>${esc(T('proA.t'))}</h3><ul class="plist">${lines('proA')}</ul></div>
+      <div><h3>${esc(T('proB.t'))}</h3><ul class="plist paid">${lines('proB')}</ul></div></div></section>
+  </div>`;
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rev = $$('.ab-rev', s);
+  if (reduced || !('IntersectionObserver' in window)) rev.forEach(el => el.classList.add('in'));
+  else {
+    const ro = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: 0.15 });
+    rev.forEach(el => ro.observe(el));
   }
 }
 async function more() {
   const m = $('#homeMore'); if (!m) return;
-  m.innerHTML = `<div class="home-in"><section id="hmProj" hidden><div class="sec-t"><h2>${esc(T('home.proj'))}</h2><button class="btn tertiary" type="button" data-go="projects">Все проекты ${ic('arrow-right', 14)}</button></div><div class="pgrid3" id="hmProjList"></div></section>
+  const faq = [1, 2, 3, 4, 5, 6].map(n => `<details class="ab-rev" style="--d:${n * 0.05}s"><summary>${esc(T('faq' + n + '.q'))}</summary><p>${esc(T('faq' + n + '.a'))}</p></details>`).join('');
+  m.innerHTML = `<div class="home-in">
+    <section id="hmProj" hidden><div class="sec-t"><h2>${esc(T('home.proj'))}</h2><button class="btn tertiary" type="button" data-go="projects">${esc(T('hero.qfAll'))} ${ic('arrow-right', 14)}</button></div>
+      <form class="qf-row ab-rev" id="hmQf">${DK.qfHtml()}<button class="btn primary" type="submit">${ic('search', 16)}Найти проект</button></form>
+      <div class="pgrid3" id="hmProjList"></div></section>
     <section id="hmOrg" hidden><div class="sec-t"><h2>${esc(T('home.org'))}</h2><button class="btn tertiary" type="button" data-go="builders">Все подрядчики ${ic('arrow-right', 14)}</button></div><div class="pgrid3" id="hmOrgList"></div></section>
-    <section class="navy-ban"><div class="hero-grid" aria-hidden="true"></div><span class="node nd-cyan b1"></span><span class="node nd-orange b2"></span><span class="node nd-blue b3"></span><span class="node nd-coral b4"></span>
-      <div><h2>${esc(T('ban.title'))}</h2><p>${esc(T('ban.text'))}</p>
-      <div class="hero-cta"><button class="btn big" type="button" data-go="projects">${esc(T('ban.btn1'))}</button><button class="btn big ghost-w" type="button" id="banStart">${esc(T('ban.btn2'))}</button></div></div></section></div>`;
-  $('#banStart').onclick = toWork;
+    <section><div class="mid-head ab-rev"><h2>${esc(T('faq.t'))}</h2><p class="can-sub">${esc(T('faq.sub'))}</p><p class="muted mid-lead">${esc(T('faq.lead'))}</p></div><div class="faq-l">${faq}</div></section>
+    <section class="navy-ban ab-rev"><div class="hero-grid" aria-hidden="true"></div><span class="node nd-cyan b1"></span><span class="node nd-orange b2"></span><span class="node nd-blue b3"></span><span class="node nd-coral b4"></span>
+      <div><h2>${esc(T('fin.t'))}</h2><p>${esc(T('fin.lead'))}</p>
+      <div class="hero-cta"><button class="btn big" type="button" id="finStart">${esc(T('fin.btn'))} ${ic('chevron-right', 16)}</button></div></div></section></div>`;
+  $('#finStart').onclick = toWork;
+  $('#hmQf').onsubmit = (e) => { e.preventDefault(); const f = {}; $$('[data-qf]', e.target).forEach(x => { f[x.dataset.qf] = x.value; }); DK.Market.setFilter && DK.Market.setFilter(f); DK.goPage('projects'); };
   $$('[data-go]', m).forEach(b => b.onclick = () => DK.goPage(b.dataset.go));
+  // плавное появление
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rev = $$('.ab-rev', m);
+  if (reduced || !('IntersectionObserver' in window)) rev.forEach(el => el.classList.add('in'));
+  else { const ro = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: 0.12 }); rev.forEach(el => ro.observe(el)); }
   try {
     const r = await fetch((C.api || '') + '/api/projects'); const list = r.ok ? await r.json() : [];
     if (list.length) { $('#hmProjList').innerHTML = list.slice(0, 3).map(DK.projCard).join(''); $('#hmProj').hidden = false;
@@ -186,7 +203,7 @@ async function more() {
   } catch (e) { /* каталог недоступен */ }
 }
 DK.howInit = function () {
-  hero(); steps(); about(); more();
+  hero(); about(); mid(); more();
   const hp = $('#howPage'); if (hp) { hp.innerHTML = DK.HOW_STEPS.map(stepHtml).join(''); }
   $$('[data-act="how"]').forEach(b => b.onclick = (e) => { e.preventDefault(); DK.openHow(0); });
   // окно «Как это работает» при первом открытии — по настройке (на главной шаги уже видны)

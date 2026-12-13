@@ -44,7 +44,7 @@
 /* ---- typography ---- */
 :root{
 --font-display:'Montserrat','Manrope',system-ui,sans-serif;
---font-body:'Inter',system-ui,sans-serif;
+--font-body:'Segoe UI','Inter',system-ui,sans-serif;
 --fw-regular:400;/* @kind font */--fw-medium:500;/* @kind font */--fw-semibold:600;/* @kind font */--fw-bold:700;/* @kind font */--fw-extrabold:800;/* @kind font */
 /* Hierarchy from brand book (upper bound of each range) */
 --fs-display:56px;--fs-h1:42px;--fs-h2:32px;--fs-h3:24px;--fs-h4:20px;--fs-body:16px;--fs-body-lg:18px;--fs-secondary:14px;--fs-caption:12px;--fs-button:15px;
