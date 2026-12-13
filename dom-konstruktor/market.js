@@ -138,7 +138,7 @@ module.exports = function market(ctx) {
         (im.plans || []).slice(0, 4).forEach((x, i) => { const f = saveFile(dir, x, 'plan-' + (i + 1), ['.png', '.jpg']); if (f) files.push(f); });
         const ex = saveFile(dir, im.exterior, 'exterior', ['.png', '.jpg']); if (ex) files.unshift(ex);
         const pr = Object.assign(old || { id, owner: u.id, votes: {}, requests: [], at: new Date().toISOString() }, { title: str(d.title, 120), about: str(d.about, 3000), price: canSell ? Math.max(0, Math.min(1e6, Math.round(+d.price || 0))) : 0, license: d.license === 'build' && canSell ? 'build' : 'view',
-          area: +d.area || 0, floors: +d.floors || 1, size: str(d.size, 40), project: d.project, files, status: d.visibility === 'private' ? 'private' : 'published', updatedAt: new Date().toISOString(),
+          area: +d.area || 0, floors: +d.floors || 1, size: str(d.size, 40), project: d.project, files, status: d.visibility === 'published' ? 'published' : 'private', updatedAt: new Date().toISOString(),
           quality: { score: q.score, errs: q.errs.length, warns: q.warns.length } });
         if (changed && pr.verify && pr.verify.status === 'verified') { pr.verify.status = 'outdated'; pr.verify.log = (pr.verify.log || []).concat({ at: new Date().toISOString(), text: 'автор изменил проверенный проект — отметка снята' }); }
         const asked = d.verify ? askVerify(pr, u) : false;
@@ -262,7 +262,7 @@ module.exports = function market(ctx) {
           const reg = byId || list.find(q => String(q.email).toLowerCase() === email);
           pr.team = (pr.team || []).filter(m => m.email !== email && (!reg || m.id !== reg.id));
           pr.team.push({ id: reg ? reg.id : null, email, name: reg ? reg.name : email, at: new Date().toISOString() });
-          if (ctx.mail) ctx.mail(email, `Доступ к проекту «${pr.title}»`, `Здравствуйте!\n\n${u.name} добавил(а) вас архитектором проекта «${pr.title}» на платформе «Нарисуем — будем жить».\n${reg ? 'Проект — в вашем личном кабинете, раздел «Проекты клиентов»: можно открыть в конструкторе и выгрузить файлы для ArchiCAD.' : 'Зарегистрируйтесь с этой почтой — проект появится в личном кабинете, раздел «Проекты клиентов».'}\n${PUBLIC_URL || ''}\n\nНарисуем — будем жить`);
+          if (ctx.mail) ctx.mail(email, `Доступ к проекту «${pr.title}»`, `Здравствуйте!\n\n${u.name} добавил(а) вас архитектором проекта «${pr.title}» на платформе «ВайбДом3D».\n${reg ? 'Проект — в вашем личном кабинете, раздел «Проекты клиентов»: можно открыть в конструкторе и выгрузить файлы для ArchiCAD.' : 'Зарегистрируйтесь с этой почтой — проект появится в личном кабинете, раздел «Проекты клиентов».'}\n${PUBLIC_URL || ''}\n\nВайбДом3D`);
         }
         if (d.removeArch) pr.team = (pr.team || []).filter(m => m.id !== d.removeArch && m.email !== d.removeArch);
         if (d.verify) {

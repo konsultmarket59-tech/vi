@@ -7,7 +7,7 @@
 const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const ROOT = __dirname, DATA = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data', 'runtime'), LEADS = path.join(DATA, 'leads');
-const PORT = +process.env.PORT || 8080, ADMIN_KEY = process.env.ADMIN_KEY || '', VERIFY_PRICE = +process.env.VERIFY_PRICE || 15000;
+const PORT = +process.env.PORT || 8080, ADMIN_KEY = process.env.ADMIN_KEY || '', VERIFY_PRICE = +process.env.VERIFY_PRICE || 14900;
 const TG = process.env.TG_BOT_TOKEN || '', TG_OWNER = process.env.TG_OWNER_CHAT || '';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 fs.mkdirSync(LEADS, { recursive: true });

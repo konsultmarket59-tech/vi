@@ -101,7 +101,7 @@ const VBADGE = () => `<span class="verified" title="Планировку про�
 const VSTATUS = { requested: 'заявка принята, ждёт оплаты', paid: 'оплачено, скоро возьмём в работу', in_work: 'архитектор и инженер проверяют проект', verified: 'проверено', rejected: 'отклонено — менеджер расскажет, что поправить', outdated: 'проект изменён после проверки — отметка снята', none: 'отметка снята' };
 
 /* ---------- публикация и сохранение в кабинет: сначала фильтр качества ---------- */
-let pubVis = 'published', pubArch = false, pubQ = null;
+let pubVis = 'private', pubArch = false, pubQ = null;
 const qLi = (lv, c) => `<li class="${lv}">${esc(c.txt)}${c.fid ? `<button type="button" data-fid="${esc(c.fid)}">показать</button>` : ''}</li>`;
 function qualityBox(q) {
   pubQ = q;
@@ -131,7 +131,7 @@ async function openPublish(vis) {
   $('#pubSell').hidden = !pubArch; $('#pubSellNote').hidden = pubArch;
   const f = $('#pubForm'); f.reset(); f.title.value = P.cloudTitle || (P.name && P.name !== 'Мой дом' ? P.name : `Дом ${DK.fmtA(A.total)} м²`);
   $('#pErr').textContent = ''; $('#pubInfo').textContent = `${DK.fmtA(A.total)} м², ${DK.floorsOf(P).length} эт., ${DK.fmtM(A.outW)} × ${DK.fmtM(A.outD)} м${P.cloudId ? ' · обновит сохранённый проект' : ''}`;
-  setVis(typeof vis === 'string' ? vis : 'published');
+  setVis(typeof vis === 'string' ? vis : 'private');
   $('#pubVerPrice').textContent = VPRICE();
   pubQ = null;
   qualityBox(DK.quality(P));
@@ -184,7 +184,7 @@ async function openProject(id) {
     <div class="gal">${x.files.map(f => `<img src="${base}${esc(f)}" alt="">`).join('')}</div>
     <div class="box"><b>Проектное решение — эскиз</b><span>Данное проектное решение создано автоматизированной системой. Оно не является руководством к строительству и может использоваться только как эскиз: требует тщательной архитектурной и инженерной проработки.</span></div>
     ${x.about ? `<p>${esc(x.about)}</p>` : ''}
-    ${isVer(x) ? `<div class="box vbox">${DK.icon ? DK.icon('badge-check', 20) : ''}<div><b>Проверено платформой</b><span>Архитектор и инженер «Нарисуем — будем жить» проверили планировку и конструктив${x.verify.fixed ? ' и внесли исправления' : ''}.</span></div></div>` : ''}
+    ${isVer(x) ? `<div class="box vbox">${DK.icon ? DK.icon('badge-check', 20) : ''}<div><b>Проверено платформой</b><span>Архитектор и инженер «ВайбДом3D» проверили планировку и конструктив${x.verify.fixed ? ' и внесли исправления' : ''}.</span></div></div>` : ''}
     <div class="row">${stars(x.rating.avg, x.id, true)}<span class="muted" id="prRate">${x.rating.n ? x.rating.avg.toFixed(1) + ' из 5 · оценок: ' + x.rating.n : 'Оцените проект'}</span></div>
     <div class="box"><b>${money(x.price)}</b><span>${x.license === 'build' ? 'Право построить по эскизу: автор передаёт эскизный проект для строительства одного дома.' : 'Эскизный проект для ознакомления и доработки с архитектором.'} Оплата и передача — через площадку.</span></div>
     <div class="nav">${x.project ? '<button class="btn" id="prOpen">Открыть в конструкторе</button>' : '<span class="muted">Файл проекта откроется после оплаты.</span>'}<button class="btn gold" id="prReq">${x.price ? 'Запросить эскизный проект' : 'Связаться с автором'}</button></div>

@@ -8,7 +8,7 @@ module.exports = function cmsStore(DATA, C, CFG) {
   const FILE = path.join(DATA, 'cms.json');
   const read = () => { try { return Object.assign({ pages: {}, site: {} }, JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch (e) { return { pages: {}, site: {} }; } };
   const write = (d) => fs.writeFileSync(FILE, JSON.stringify(d, null, 1));
-  const OWNER = (CFG && CFG.owner) || {}, BRAND = (CFG && CFG.brand) || 'Нарисуем — будем жить';
+  const OWNER = (CFG && CFG.owner) || {}, BRAND = (CFG && CFG.brand) || 'ВайбДом3D';
   const RESERVED = /^\/(api|css|js|img|data|media|crm|admin|index)(\/|\.|$)/;
   const KINDS = { home: 'Главная', list: 'Раздел', service: 'Услуга', post: 'Статья', page: 'Страница' };
 
@@ -23,7 +23,7 @@ module.exports = function cmsStore(DATA, C, CFG) {
     add({ path: '/blog/', kind: 'list', name: 'Блог', title: 'Блог о строительстве дома', seoTitle: `Блог о строительстве частного дома — ${BRAND}`,
       desc: 'Статьи о строительстве частного дома: цены 2026 года, тёплый контур, мансарда, отступы на участке, котельная, выбор строителя.', lead: 'Разбираем цены, нормы и решения, которые помогают построить дом без переплат.' });
     add({ path: '/proekty/', kind: 'list', name: 'Проекты домов', title: 'Проекты домов', seoTitle: `Проекты частных домов с планировками и 3D — ${BRAND}`,
-      desc: 'Каталог проектов частных домов от архитекторов и пользователей: планировки этажей, вид в 3D, площадь, цена эскиза. Откройте любой проект в конструкторе и измените под себя.',
+      desc: 'Каталог проектов частных домов от архитекторов и пользователей: планировки этажей, вид в 3D, площадь, цена эскиза. Возьмите готовый проект за основу и измените его под себя. Откройте любой проект в конструкторе и меняйте планировку.',
       lead: 'Проекты домов, которые сделали архитекторы и пользователи конструктора. Любой проект можно открыть в конструкторе, поменять планировку под себя и сразу увидеть вилку стоимости строительства.', keywords: 'проекты домов, проект дома с планировкой, проекты частных домов' });
     C.services.forEach(s => add({ path: `/uslugi/${s.slug}/`, kind: 'service', name: s.title, title: s.h1, seoTitle: `${s.title} — ${BRAND}`, desc: s.desc, lead: s.lead, price: s.price, keywords: s.keywords || '', blocks: textAndFaq(s.html, s.faq) }));
     C.posts.forEach(p => add({ path: `/blog/${p.slug}/`, kind: 'post', name: p.title, title: p.title, seoTitle: `${p.title} — ${BRAND}`, desc: p.desc, lead: p.lead, date: p.date, cover: p.cover || '', keywords: p.keywords || '', tags: p.tags || [], blocks: textAndFaq(p.html, p.faq) }));

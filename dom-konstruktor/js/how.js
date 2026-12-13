@@ -100,18 +100,20 @@ function hero() {
   const h = $('#hero'); if (!h) return;
   // фото задаётся в CRM → «Контент сайта» → «Настройки сайта»; по умолчанию — дом, спроектированный на платформе
   const own = !!(window.__HERO && window.__HERO.src);
-  const H = own ? { src: window.__HERO.src, alt: window.__HERO.alt || 'Частный дом' } : { src: "brand/img/hero-house.jpg", small: "brand/img/hero-house-1000.jpg", alt: 'Одноэтажный дом с террасами и бассейном, спроектированный в конструкторе «Нарисуем — будем жить»' };
+  const H = own ? { src: window.__HERO.src, alt: window.__HERO.alt || 'Частный дом' } : { src: "brand/img/hero-house.jpg", small: "brand/img/hero-house-1000.jpg", alt: 'Одноэтажный дом с террасами и бассейном, спроектированный в конструкторе «ВайбДом3D»' };
   h.innerHTML = `<img class="hero-bg" src="${esc(H.src)}"${H.small ? ` srcset="${esc(H.small)} 1000w, ${esc(H.src)} 2000w" sizes="100vw"` : ''} alt="${esc(H.alt)}" fetchpriority="high">
     <div class="hero-shade" aria-hidden="true"></div>
     <div class="hero-in"><div class="hero-main">
-      <h1>${esc(T('hero.l1'))}<br>${esc(T('hero.l2'))}<br>${esc(T('hero.l3'))}</h1>
+      <h1>${esc(T('hero.h1'))}</h1>
       <p>${esc(T('hero.sub'))}</p>
-      <div class="hero-cta"><button class="btn big w" type="button" id="heroStart">${esc(T('hero.btn1'))} ${ic('chevron-right', 16)}</button><button class="btn big ow" type="button" id="heroFind">${esc(T('hero.btn2'))}</button></div></div>
+      <p class="hero-vibe">${esc(T('hero.vibe'))} · <b>${esc(T('hero.free'))}</b></p>
+      <div class="hero-cta"><button class="btn big w" type="button" id="heroStart">${esc(T('hero.btn1'))} ${ic('chevron-right', 16)}</button><button class="btn big ow" type="button" id="heroFind">${esc(T('hero.btn2'))}</button></div>
+      <p class="hero-pro">${esc(T('hero.pro'))}</p></div>
       <div class="hero-qf"><div class="hqf-t"><b>${esc(T('hero.qf'))}</b><button class="hqf-all" type="button" id="hqfAll">${esc(T('hero.qfAll'))} ${ic('arrow-right', 14)}</button></div>
         <form class="qf-in" id="hqf">${DK.qfHtml()}<button class="btn primary" type="submit">${ic('search', 16)}Найти</button></form></div>
       ${own ? '' : `<span class="hero-cap">${esc(T('hero.cap'))}</span>`}</div>`;
   $('#heroStart').onclick = toWork;
-  $('#heroFind').onclick = () => DK.goPage('builders');
+  $('#heroFind').onclick = () => DK.goPage('projects');
   // поиск проектов поверх фото
   $('#hqf').onsubmit = (e) => { e.preventDefault(); const f = {}; $$('[data-qf]', e.target).forEach(x => { f[x.dataset.qf] = x.value; }); DK.Market.setFilter && DK.Market.setFilter(f); DK.goPage('projects'); };
   $('#hqfAll').onclick = () => DK.goPage('projects');

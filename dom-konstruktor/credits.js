@@ -16,7 +16,7 @@ module.exports = function credits(ctx) {
   const norm = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^LD/, '').replace(/O/g, '0');
   const fmt = (c) => 'LD-' + c.slice(0, 4) + '-' + c.slice(4, 8);
   const DEF = { packs: [{ n: 3, price: 150, url: '' }, { n: 5, price: 250, url: '' }], welcome: 1,
-    unlock: { ep: { price: +process.env.SKETCH_PRICE || 3000, url: '' }, cad: { price: +process.env.CAD_PRICE || 3000, url: '' } } };
+    unlock: { ep: { price: +process.env.SKETCH_PRICE || 2990, url: '' }, cad: { price: +process.env.CAD_PRICE || 2990, url: '' } } };
   const KINDS = { ep: 'эскизный проект PDF', cad: 'файлы для ArchiCAD' };
 
   const codes = () => readJSON(CODES, []), ledger = () => readJSON(LEDGER, []);
