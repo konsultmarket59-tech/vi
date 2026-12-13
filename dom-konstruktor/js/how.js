@@ -121,13 +121,14 @@ function about() {
   const a = $('#about'); if (!a) return;
   const items = (k) => DK.tList ? DK.tList(k).map(x => `<li>${esc(x)}</li>`).join('') : '';
   const num = (n) => `<div class="numi ab-rev" style="--d:${n * 0.08}s"><b>${String(n).padStart(2, '0')}</b><div><h3>${esc(T('blind' + n + '.t'))}</h3><p>${esc(T('blind' + n + '.d'))}</p></div></div>`;
-  a.innerHTML = `<div class="home-in about">
+  a.innerHTML = `<section class="band band-w"><div class="home-in">
     <div class="blind">
       <h2 class="ab-rev">${esc(T('blind.t'))}</h2>
       <div><p class="blind-lead ab-rev" style="--d:.08s">${esc(T('blind.lead'))}</p>
       <div class="blind-grid">${num(1)}${num(2)}${num(3)}${num(4)}</div></div>
     </div>
-    <div class="ab-rev" style="--d:.1s;margin-top:64px">
+  </div></section><section class="band band-g"><div class="home-in">
+    <div class="ab-rev" style="--d:.1s">
       <h2 class="can-t">${esc(T('can.t'))}<img src="brand/logo-horizontal.svg?v=3" alt="ВайбДом3D"></h2>
       <p class="can-sub">${esc(T('can.sub'))}</p>
       <p class="can-lead">${esc(T('can.lead'))}</p>
@@ -137,7 +138,7 @@ function about() {
       </div>
       <div class="ab-foot"><p>${esc(T('ab.foot'))}</p><div class="hero-cta"><button class="btn primary big" type="button" id="abStart">${esc(T('ab.btn1'))} ${ic('chevron-right', 16)}</button><a class="btn big" href="/uslugi/">${esc(T('ab.btn2'))}</a></div></div>
     </div>
-  </div>`;
+  </div></section>`;
   $('#abStart').onclick = toWork;
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rev = $$('.ab-rev', a);
@@ -155,14 +156,13 @@ function mid() {
   const head = (t, sub, lead) => `<div class="mid-head ab-rev"><h2>${esc(T(t))}</h2><p class="can-sub">${esc(T(sub))}</p><p class="muted mid-lead">${esc(T(lead))}</p></div>`;
   const pace = (n) => `<div class="pacei ab-rev" style="--d:${n * 0.06}s"><b>${String(n).padStart(2, '0')}</b><h3>${esc(T('pace' + n + '.t'))}</h3><p>${esc(T('pace' + n + '.d'))}</p></div>`;
   const lines = (k) => DK.tList(k).map(x => `<li>${esc(x)}</li>`).join('');
-  s.innerHTML = `<div class="home-in mid">
-    <section>${head('life.t', 'life.sub', 'life.lead')}<div class="life-grid">${cards('life')}</div></section>
-    <section>${head('keep.t', 'keep.sub', 'keep.lead')}<div class="life-grid">${cards('keep')}</div></section>
-    <section><div class="mid-head ab-rev"><h2>${esc(T('pace.t'))}</h2><p class="muted mid-lead">${esc(T('pace.lead'))}</p></div><div class="pace-grid">${pace(1)}${pace(2)}${pace(3)}${pace(4)}${pace(5)}</div></section>
-    <section><h2 class="ab-rev" style="max-width:860px">${esc(T('pro.t'))}</h2><div class="pro2 ab-rev" style="--d:.1s">
+  s.innerHTML = `<section class="band band-w"><div class="home-in">${head('life.t', 'life.sub', 'life.lead')}<div class="life-grid">${cards('life')}</div></div></section>
+    <section class="band band-g"><div class="home-in">${head('keep.t', 'keep.sub', 'keep.lead')}<div class="life-grid">${cards('keep')}</div></div></section>
+    <section class="band band-w"><div class="home-in"><div class="mid-head ab-rev"><h2>${esc(T('pace.t'))}</h2><p class="muted mid-lead">${esc(T('pace.lead'))}</p></div><div class="pace-grid">${pace(1)}${pace(2)}${pace(3)}${pace(4)}${pace(5)}</div></div></section>
+    <section class="band band-g"><div class="home-in"><h2 class="ab-rev" style="max-width:860px">${esc(T('pro.t'))}</h2><div class="pro2 ab-rev" style="--d:.1s">
       <div><h3>${esc(T('proA.t'))}</h3><ul class="plist">${lines('proA')}</ul></div>
-      <div><h3>${esc(T('proB.t'))}</h3><ul class="plist paid">${lines('proB')}</ul></div></div></section>
-  </div>`;
+      <div><h3>${esc(T('proB.t'))}</h3><ul class="plist paid">${lines('proB')}</ul></div></div></div></section>
+  `;
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rev = $$('.ab-rev', s);
   if (reduced || !('IntersectionObserver' in window)) rev.forEach(el => el.classList.add('in'));
@@ -174,28 +174,19 @@ function mid() {
 async function more() {
   const m = $('#homeMore'); if (!m) return;
   const faq = [1, 2, 3, 4, 5, 6].map(n => `<details class="ab-rev" style="--d:${n * 0.05}s"><summary>${esc(T('faq' + n + '.q'))}</summary><p>${esc(T('faq' + n + '.a'))}</p></details>`).join('');
-  m.innerHTML = `<div class="home-in">
-    <section id="hmProj" hidden><div class="sec-t"><h2>${esc(T('home.proj'))}</h2><button class="btn tertiary" type="button" data-go="projects">${esc(T('hero.qfAll'))} ${ic('arrow-right', 14)}</button></div>
-      <form class="qf-row ab-rev" id="hmQf">${DK.qfHtml()}<button class="btn primary" type="submit">${ic('search', 16)}Найти проект</button></form>
-      <div class="pgrid3" id="hmProjList"></div></section>
+  m.innerHTML = `<section class="band band-w"><div class="home-in">
     <section id="hmOrg" hidden><div class="sec-t"><h2>${esc(T('home.org'))}</h2><button class="btn tertiary" type="button" data-go="builders">Все подрядчики ${ic('arrow-right', 14)}</button></div><div class="pgrid3" id="hmOrgList"></div></section>
-    <section><div class="mid-head ab-rev"><h2>${esc(T('faq.t'))}</h2><p class="can-sub">${esc(T('faq.sub'))}</p><p class="muted mid-lead">${esc(T('faq.lead'))}</p></div><div class="faq-l">${faq}</div></section>
-    <section class="navy-ban ab-rev"><div class="hero-grid" aria-hidden="true"></div><span class="node nd-cyan b1"></span><span class="node nd-orange b2"></span><span class="node nd-blue b3"></span><span class="node nd-coral b4"></span>
+  </div></section><section class="band band-g"><div class="home-in"><div class="mid-head ab-rev"><h2>${esc(T('faq.t'))}</h2><p class="can-sub">${esc(T('faq.sub'))}</p><p class="muted mid-lead">${esc(T('faq.lead'))}</p></div><div class="faq-l">${faq}</div></section>
+  </div></section><section class="band band-w"><div class="home-in"><section class="navy-ban ab-rev" style="margin:0"><div class="hero-grid" aria-hidden="true"></div><span class="node nd-cyan b1"></span><span class="node nd-orange b2"></span><span class="node nd-blue b3"></span><span class="node nd-coral b4"></span>
       <div><h2>${esc(T('fin.t'))}</h2><p>${esc(T('fin.lead'))}</p>
-      <div class="hero-cta"><button class="btn big" type="button" id="finStart">${esc(T('fin.btn'))} ${ic('chevron-right', 16)}</button></div></div></section></div>`;
+      <div class="hero-cta"><button class="btn big" type="button" id="finStart">${esc(T('fin.btn'))} ${ic('chevron-right', 16)}</button></div></div></section></div></section>`;
   $('#finStart').onclick = toWork;
-  $('#hmQf').onsubmit = (e) => { e.preventDefault(); const f = {}; $$('[data-qf]', e.target).forEach(x => { f[x.dataset.qf] = x.value; }); DK.Market.setFilter && DK.Market.setFilter(f); DK.goPage('projects'); };
   $$('[data-go]', m).forEach(b => b.onclick = () => DK.goPage(b.dataset.go));
   // плавное появление
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rev = $$('.ab-rev', m);
   if (reduced || !('IntersectionObserver' in window)) rev.forEach(el => el.classList.add('in'));
   else { const ro = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: 0.12 }); rev.forEach(el => ro.observe(el)); }
-  try {
-    const r = await fetch((C.api || '') + '/api/projects'); const list = r.ok ? await r.json() : [];
-    if (list.length) { $('#hmProjList').innerHTML = list.slice(0, 3).map(DK.projCard).join(''); $('#hmProj').hidden = false;
-      $$('#hmProjList .pcard2').forEach(a => { a.onclick = () => DK.Market.openProject(a.dataset.id); a.onkeydown = (e) => { if (e.key === 'Enter') a.click(); }; }); }
-  } catch (e) { /* без сервера — без блока */ }
   try {
     const orgs = (await DK.loadCatalog()).slice().sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.type === 'builder') - (a.type === 'builder')).slice(0, 3);
     if (orgs.length) { $('#hmOrgList').innerHTML = orgs.map(orgCard).join(''); $('#hmOrg').hidden = false;
@@ -204,6 +195,7 @@ async function more() {
 }
 DK.howInit = function () {
   hero(); about(); mid(); more();
+  try { DK.Market.renderProjects(); } catch (e) { /* каталог заполнится, когда откроется */ }
   const hp = $('#howPage'); if (hp) { hp.innerHTML = DK.HOW_STEPS.map(stepHtml).join(''); }
   $$('[data-act="how"]').forEach(b => b.onclick = (e) => { e.preventDefault(); DK.openHow(0); });
   // окно «Как это работает» при первом открытии — по настройке (на главной шаги уже видны)

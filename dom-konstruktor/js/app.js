@@ -627,7 +627,7 @@ function bind() {
     if (e.code === 'Escape') { app.setTool('select'); app.select(null); }
   });
   // страницы
-  $$('nav.main button').forEach(b => b.onclick = () => page(b.dataset.page));
+  $$('nav.main button').forEach(b => b.onclick = () => { page(b.dataset.page); if (b.dataset.page === 'project') { const w = document.getElementById('workT'); if (w) w.scrollIntoView({ behavior: 'smooth' }); } });
   $$('[data-act="lead"]').forEach(b => b.onclick = openLead);
   $$('[data-act="join"]').forEach(b => b.onclick = () => $('#joinDlg').showModal());
   window.addEventListener('hashchange', () => location.hash ? hashRoute() : page('project', true));
@@ -644,6 +644,13 @@ function undo() { if (hi > 0) { hi--; P = JSON.parse(hist[hi]); sel = null; save
 function redo() { if (hi < hist.length - 1) { hi++; P = JSON.parse(hist[hi]); sel = null; save(); refresh(); if (v3 && view !== 'plan') v3.rebuild(); } }
 
 function page(id, fromHash) {
+  if (id === 'projects') { // каталог живёт под конструктором во вкладке «3D конструктор»
+    $$('main.page').forEach(mm => { mm.hidden = mm.id !== 'page-project'; });
+    $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === 'project' ? 'page' : 'false'));
+    try { DK.Market.renderProjects(); } catch (e) { /* ещё не инициализировался */ }
+    setTimeout(() => { const c = document.getElementById('catalogSec'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 80);
+    return;
+  }
   if (!['project', 'builders', 'arch', 'how', 'projects', 'cab', 'company'].includes(id)) id = 'project';
   $$('dialog[open]').forEach(d => { if (d.id !== 'leadDlg') d.close(); });
   $$('main.page').forEach(m => { m.hidden = m.id !== 'page-' + id; });

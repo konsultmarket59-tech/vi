@@ -217,3 +217,9 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 .btn.primary,.btn.gold{background:linear-gradient(120deg,#1ECDDC 0%,#196B85 55%,#1ECDDC 125%);background-size:230% 230%;background-position:0% 50%;border-color:transparent;transition:background-position .5s ease,box-shadow .3s ease,transform .12s ease}
 .btn.primary:hover,.btn.gold:hover{background-position:92% 50%;box-shadow:0 12px 30px -10px rgba(30,205,220,.55)}
 .btn.primary:active,.btn.gold:active{transform:scale(.98)}
+
+/* ховер кнопок: плавный переход к сплошному #196B85 */
+.btn.primary,.btn.gold{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(120deg,#1ECDDC 0%,#196B85 100%);border-color:transparent;transition:box-shadow .3s ease,transform .12s ease}
+.btn.primary::before,.btn.gold::before{content:'';position:absolute;inset:0;background:#196B85;opacity:0;transition:opacity .3s ease;z-index:-1}
+.btn.primary:hover,.btn.gold:hover{box-shadow:0 12px 30px -10px rgba(30,205,220,.55)}
+.btn.primary:hover::before,.btn.gold:hover::before{opacity:1}
