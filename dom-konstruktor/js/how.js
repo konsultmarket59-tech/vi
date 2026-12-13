@@ -106,14 +106,13 @@ function hero() {
     <div class="hero-in"><div class="hero-main">
       <h1>${esc(T('hero.h1'))}</h1>
       <p>${esc(T('hero.sub'))}</p>
-      <p class="hero-vibe">${esc(T('hero.vibe'))} · <b>${esc(T('hero.free'))}</b></p>
-      <div class="hero-cta"><button class="btn big w" type="button" id="heroStart">${esc(T('hero.btn1'))} ${ic('chevron-right', 16)}</button><button class="btn big ow" type="button" id="heroFind">${esc(T('hero.btn2'))}</button></div>
+      <p class="hero-free">${esc(T('hero.free'))}</p>
+      <div class="hero-cta"><button class="btn big w" type="button" id="heroStart">${esc(T('hero.btn1'))} ${ic('chevron-right', 16)}</button></div>
       <p class="hero-pro">${esc(T('hero.pro'))}</p></div>
       <div class="hero-qf"><div class="hqf-t"><b>${esc(T('hero.qf'))}</b><button class="hqf-all" type="button" id="hqfAll">${esc(T('hero.qfAll'))} ${ic('arrow-right', 14)}</button></div>
         <form class="qf-in" id="hqf">${DK.qfHtml()}<button class="btn primary" type="submit">${ic('search', 16)}Найти</button></form></div>
       ${own ? '' : `<span class="hero-cap">${esc(T('hero.cap'))}</span>`}</div>`;
   $('#heroStart').onclick = toWork;
-  $('#heroFind').onclick = () => DK.goPage('projects');
   // поиск проектов поверх фото
   $('#hqf').onsubmit = (e) => { e.preventDefault(); const f = {}; $$('[data-qf]', e.target).forEach(x => { f[x.dataset.qf] = x.value; }); DK.Market.setFilter && DK.Market.setFilter(f); DK.goPage('projects'); };
   $('#hqfAll').onclick = () => DK.goPage('projects');
