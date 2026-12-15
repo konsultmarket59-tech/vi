@@ -143,7 +143,7 @@ module.exports = function pages(ctx) {
 <meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${r.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large'}">
 ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : ''}
 <link rel="icon" href="/brand/favicon-32.png?v=5" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=5"><meta name="theme-color" content="#19317B"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<link rel="stylesheet" href="/brand/ld.css">
+<link rel="stylesheet" href="/brand/ld.css?v=2">
 <link rel="stylesheet" href="/css/pages.css">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${metrika(S)}${social(S, true)}</head>
 <body>${o.draft ? '<div class="draft-bar">Предпросмотр — страница ещё не опубликована</div>' : ''}${header(o.cur)}<main class="page${o.wide ? ' wide' : ''}">${o.hero || ''}<div class="wrap">${o.body}</div></main>${footer()}</body></html>`;
