@@ -627,10 +627,10 @@ function bind() {
     if (e.code === 'Escape') { app.setTool('select'); app.select(null); }
   });
   // страницы
-  $$('nav.main button').forEach(b => b.onclick = () => { page(b.dataset.page); if (b.dataset.page === 'project') { const w = document.getElementById('workT'); if (w) w.scrollIntoView({ behavior: 'smooth' }); } });
+  $$('nav.main button').forEach(b => b.onclick = () => { page(b.dataset.page); if (b.dataset.page === 'home') window.scrollTo({ top: 0, behavior: 'smooth' }); else if (b.dataset.page === 'project') { window.scrollTo({ top: 0, behavior: 'smooth' }); } });
   $$('[data-act="lead"]').forEach(b => b.onclick = openLead);
   $$('[data-act="join"]').forEach(b => b.onclick = () => $('#joinDlg').showModal());
-  window.addEventListener('hashchange', () => location.hash ? hashRoute() : page('project', true));
+  window.addEventListener('hashchange', () => location.hash ? hashRoute() : page('home', true));
   $('#ownerLine').textContent = [C.owner.phone, C.owner.email, C.owner.city || 'Работаем по всей России'].filter(Boolean).join(' · ');
   // единый телефон в шапке: из настроек сайта (CRM), запасной — из js/config.js
   const tph = $('#topPhone'), topPhone = (window.__SITE && window.__SITE.phone) || C.owner.phone || '';
@@ -648,15 +648,16 @@ function page(id, fromHash) {
     $$('main.page').forEach(mm => { mm.hidden = mm.id !== 'page-project'; });
     $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === 'project' ? 'page' : 'false'));
     try { DK.Market.renderProjects(); } catch (e) { /* ещё не инициализировался */ }
+    if (view === 'plan') { plan.size(); plan.fit(); }
     setTimeout(() => { const c = document.getElementById('catalogSec'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 80);
     return;
   }
-  if (!['project', 'builders', 'arch', 'how', 'projects', 'cab', 'company'].includes(id)) id = 'project';
+  if (!['home', 'project', 'builders', 'arch', 'how', 'cab', 'company'].includes(id)) id = 'home';
   $$('dialog[open]').forEach(d => { if (d.id !== 'leadDlg') d.close(); });
   $$('main.page').forEach(m => { m.hidden = m.id !== 'page-' + id; });
   $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === id ? 'page' : 'false'));
-  if (!fromHash) history.replaceState(null, '', id === 'project' ? location.pathname : '#' + id);
-  if (id === 'project') { if (view === 'plan') plan.size(); else setView(view); }
+  if (!fromHash) history.replaceState(null, '', (id === 'home' ? location.pathname : '#' + id) + location.search);
+  if (id === 'project') { if (view === 'plan') { plan.size(); plan.fit(); } else setView(view); } else if (id === 'home') { if (v3) v3.stop(); }
   else { if (v3) v3.stop(); if (id === 'projects') DK.Market.renderProjects(); else if (id === 'cab') DK.Market.renderCab(); else if (id === 'company') DK.Company.render(); else renderLists(); }
 }
 
@@ -714,7 +715,6 @@ function bindLead() {
   $('#lNext').onclick = next; $('#lBack').onclick = () => go(step - 1);
 }
 function openLead() {
-  if (location.hash.slice(1) !== '' && location.hash !== '#project') page('project');
   go(0); $('#leadDlg').showModal();
 }
 function go(s) {

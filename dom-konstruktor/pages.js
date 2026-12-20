@@ -56,7 +56,7 @@ module.exports = function pages(ctx) {
   const header = (cur) => { const S = store.site();
     return `<header class="site-top"><div class="wrap">
   <div class="top-l"><a class="logo" href="/" aria-label="${esc(BRAND)} — на главную">${LOGO(38)}</a>${S.phone ? `<a class="top-phone" href="tel:${esc(String(S.phone).replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : ''}</div>
-  <nav class="site-nav" aria-label="Разделы">${navA('/', 'app', cur, 'Конструктор')}${navA('/proekty/', 'proekty', cur, 'Проекты')}${navA('/#builders', 'builders', cur, 'Подрядчики')}${navA('/#arch', 'arch', cur, 'Архитекторы')}${navA('/uslugi/', 'uslugi', cur, 'Услуги')}${navA('/blog/', 'blog', cur, 'Блог')}${navA('/o-nas/', 'o-nas', cur, 'О нас')}</nav>
+  <nav class="site-nav" aria-label="Разделы">${navA('/#project', 'project', cur, '3D конструктор')}${navA('/proekty/', 'proekty', cur, 'Проекты')}${navA('/#builders', 'builders', cur, 'Подрядчики')}${navA('/#arch', 'arch', cur, 'Архитекторы')}${navA('/uslugi/', 'uslugi', cur, 'Услуги')}${navA('/blog/', 'blog', cur, 'Блог')}${navA('/o-nas/', 'o-nas', cur, 'О нас')}</nav>
   <div class="top-r"><details class="cab"><summary class="btn ghost sm">${ic('user', 16)}Кабинет</summary><div class="cab-menu"><a href="/#cab">Для клиентов</a><a href="/#company">Для строительных компаний</a><a href="/#cab">Для архитекторов</a><a href="/crm.html">Вход для сотрудников</a></div></details>
   <a class="btn primary sm" href="/#lead">Подобрать подрядчика</a></div>
 </div></header>`; };
@@ -142,7 +142,7 @@ module.exports = function pages(ctx) {
 <meta property="og:type" content="${r.kind === 'post' ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canon)}"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:locale" content="ru_RU"><meta property="og:image" content="${esc(/^https?:/.test(og) ? og : b + og)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${r.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large'}">
 ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : ''}
-<link rel="icon" href="/brand/favicon-32.png?v=8" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=8"><meta name="theme-color" content="#19317B"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="icon" href="/brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/brand/ld.css?v=3">
 <link rel="stylesheet" href="/css/pages.css">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${metrika(S)}${social(S, true)}</head>

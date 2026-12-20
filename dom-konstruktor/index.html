@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Конструктор дома онлайн с 3D и сметой — Да, дому 3D</title>
 <meta name="description" content="Спланируйте свой дом: этажи, несущие стены, мокрые зоны, котельная, 3D-прогулка, фасад и кровля. Подбор строительной компании и архитектора.">
-<link rel="icon" href="brand/favicon-32.png?v=8" type="image/png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=8"><meta name="theme-color" content="#19317B">
+<link rel="icon" href="brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5">
 <meta property="og:type" content="website"><meta property="og:title" content="Конструктор дома онлайн с 3D и сметой — Да, дому 3D"><meta property="og:description" content="Спланируйте дом: этажи и мансарда, 3D-прогулка, участок по нормам, вилка стоимости тёплого контура. Подбор строительной компании."><meta property="og:locale" content="ru_RU"><meta property="og:image" content="/img/og.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Конструктор дома «Да, дому 3D»","url":"/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"ru-RU","description":"Бесплатный онлайн-конструктор частного дома: этажи и мансарда, несущие стены по пролётам плит, котельная по СП 402.1325800.2018, 3D-прогулка, фасад, участок с отступами по СП 53.13330, вилка стоимости тёплого контура.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},{"@type":"Organization","name":"Да, дому 3D","url":"/","logo":"/brand/icon-512.png"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Конструктор дома «Да, дому 3D»","url":"/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"ru-RU","description":"Бесплатный онлайн-конструктор частного дома: этажи и мансарда, несущие стены по пролётам плит, котельная по СП 402.1325800.2018, 3D-прогулка, фасад, участок с отступами по СП 53.13330, вилка стоимости тёплого контура.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},{"@type":"Organization","name":"Да, дому 3D","url":"/","logo":"/brand/icon-512.png?v=9"}]}</script>
 <link rel="stylesheet" href="brand/ld.css?v=3">
 <style>
 /* «Да, дому 3D»: токены из brand/ld.css (logika-doma/DESIGN_SYSTEM.md). Navy — бренд и главные действия, Blue — фокус и выбор,
@@ -479,7 +479,8 @@ h1{text-transform:uppercase;letter-spacing:.01em}
   <header class="top">
     <div class="top-l"><a class="logo" href="/" aria-label="Да, дому 3D — на главную"><img class="logo-img" src="brand/logo-horizontal.svg?v=8" alt="Да, дому 3D"></a><a class="top-phone" id="topPhone" hidden></a></div>
     <nav class="main" aria-label="Разделы">
-      <button data-page="project" aria-current="page">3D конструктор</button>
+      <button data-page="home" aria-current="page">Главная</button>
+      <button data-page="project">3D конструктор</button>
       <button data-page="builders">Подрядчики</button>
       <button data-page="arch">Архитекторы</button>
       <a href="/uslugi/">Услуги</a><a href="/blog/">Блог</a><a href="/o-nas/">О нас</a>
@@ -490,10 +491,18 @@ h1{text-transform:uppercase;letter-spacing:.01em}
   </header>
 
   <!-- конструктор -->
-  <main class="page" id="page-project">
+  <main class="page" id="page-home">
+
     <section class="hero-home" id="hero" aria-label="Да, дому 3D"></section>
     <section class="home-sec" id="about" aria-label="О проекте"></section>
-    <div class="home-in work-t" id="workT"><div class="sec-t"><h2 data-tx="work.title">3D конструктор</h2><span class="muted" data-tx="work.sub">Бесплатно и без регистрации: планировка, 3D, участок, оценка стоимости</span></div></div>
+    
+    <section class="home-sec" id="steps" aria-label="5 шагов к дому"></section>
+    <section class="home-sec" id="homeMore"></section>
+  
+  </main>
+<main class="page" id="page-project" hidden>
+    <section class="band band-w" id="workBand">
+<div class="home-in work-t" id="workT"><div class="sec-t"><h2 data-tx="work.title">3D конструктор</h2><span class="muted" data-tx="work.sub">Бесплатно и без регистрации: планировка, 3D, участок, оценка стоимости</span></div></div>
     <div class="work">
       <aside class="side" id="side">
         <div class="grp" data-v="plan">
@@ -689,7 +698,9 @@ h1{text-transform:uppercase;letter-spacing:.01em}
         <div class="joy">идти</div>
       </section>
     </div>
-    <section class="band band-g" id="catalogSec" aria-label="Проекты, созданные в конструкторе">
+    
+    </section>
+<section class="band band-g" id="catalogSec" aria-label="Проекты, созданные в конструкторе">
       <div class="home-in">
         <div class="sec-t"><h2 data-tx="cat.t">Проекты, созданные в конструкторе</h2></div>
         <p class="lead" data-tx="cat.lead" style="max-width:760px;font-size:17px;line-height:1.65;margin:0 0 26px">Планировки и эскизы, которые сделали пользователи и архитекторы. Бесплатные открываются в конструкторе сразу, платные — после запроса через площадку. Возьмите готовый проект за основу и измените его под себя.</p>
@@ -700,8 +711,6 @@ h1{text-transform:uppercase;letter-spacing:.01em}
         <div class="join"><div><b>Сделали хороший проект?</b><p>Опубликуйте его и назначьте цену за использование. Архитекторы с подтверждённым дипломом получают отметку ✓.</p></div><button class="btn gold big" data-act="publish">Опубликовать проект</button></div>
       </div>
     </section>
-    <section class="home-sec" id="steps" aria-label="5 шагов к дому"></section>
-    <section class="home-sec" id="homeMore"></section>
   </main>
 
   <!-- каталоги -->
@@ -927,6 +936,9 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 <script src="js/viz.js"></script>
 <script src="js/tour.js"></script>
 </body>
+<style>
+#workBand{padding-top:40px}
+</style>
 </html>
 <style>
 /* «Не выбирайте дом вслепую» */
