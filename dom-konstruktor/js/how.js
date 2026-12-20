@@ -100,7 +100,7 @@ function hero() {
   const h = $('#hero'); if (!h) return;
   // фото задаётся в CRM → «Контент сайта» → «Настройки сайта»; по умолчанию — дом, спроектированный на платформе
   const own = !!(window.__HERO && window.__HERO.src);
-  const H = own ? { src: window.__HERO.src, alt: window.__HERO.alt || 'Частный дом' } : { src: "brand/img/hero-house.jpg", small: "brand/img/hero-house-1000.jpg", alt: 'Одноэтажный дом с террасами и бассейном, спроектированный в конструкторе «ВайбДом3D»' };
+  const H = own ? { src: window.__HERO.src, alt: window.__HERO.alt || 'Частный дом' } : { src: "brand/img/hero-house.jpg", small: "brand/img/hero-house-1000.jpg", alt: 'Одноэтажный дом с террасами и бассейном, спроектированный в конструкторе «Да, дому 3D»' };
   h.innerHTML = `<img class="hero-bg" src="${esc(H.src)}"${H.small ? ` srcset="${esc(H.small)} 1000w, ${esc(H.src)} 2000w" sizes="100vw"` : ''} alt="${esc(H.alt)}" fetchpriority="high">
     <div class="hero-shade" aria-hidden="true"></div>
     <div class="hero-in"><div class="hero-main">
@@ -115,7 +115,7 @@ function hero() {
   $('#heroAsk').onclick = () => { const b = document.querySelector('[data-act="lead"]'); if (b) b.click(); };
 }
 function steps() { /* секция «5 шагов» на главной заменена блоками mid(): «Дом для вашей жизни» и далее */ }
-/* о проекте: «Не выбирайте дом вслепую» с четырьмя пунктами, затем «Что можно сделать с ВайбДом3D» — бесплатно и в кабинете; тексты — в CRM.
+/* о проекте: «Не выбирайте дом вслепую» с четырьмя пунктами, затем «Что можно сделать с Да, дому 3D» — бесплатно и в кабинете; тексты — в CRM.
    Плавный моушн: блоки появляются при прокрутке (ab-rev) */
 function about() {
   const a = $('#about'); if (!a) return;
@@ -129,7 +129,7 @@ function about() {
     </div>
   </div></section><section class="band band-g"><div class="home-in">
     <div class="ab-rev" style="--d:.1s">
-      <h2 class="can-t">${esc(T('can.t'))}<img src="brand/logo-horizontal.svg?v=3" alt="ВайбДом3D"></h2>
+      <h2 class="can-t">${esc(T('can.t'))}<img src="brand/logo-horizontal.svg?v=7" alt="Да, дому 3D"></h2>
       <p class="can-sub">${esc(T('can.sub'))}</p>
       <p class="can-lead">${esc(T('can.lead'))}</p>
       <div class="ab-cols">

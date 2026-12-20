@@ -1,4 +1,4 @@
-/* Линейные иконки бренда «ВайбДом3D»: Lucide (ISC, brand/icons/LICENSE-lucide.txt), штрих 1,5 px, цвет — currentColor.
+/* Линейные иконки бренда «Да, дому 3D»: Lucide (ISC, brand/icons/LICENSE-lucide.txt), штрих 1,5 px, цвет — currentColor.
    DK.icon('house', 20) → строка <svg>. Набор собирается из brand/icons/*.svg. */
 (function () {
 'use strict';

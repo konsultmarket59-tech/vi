@@ -1,4 +1,4 @@
-/* Публичные страницы «ВайбДом3D» — по дизайн-системе logika-doma/DESIGN_SYSTEM.md.
+/* Публичные страницы «Да, дому 3D» — по дизайн-системе logika-doma/DESIGN_SYSTEM.md.
    Токены — /brand/ld.css (цвета, Manrope + Inter, отступы 8 px, радиусы 4–16, тени с navy-оттенком). */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -225,6 +225,12 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 .btn.primary:hover::before,.btn.gold:hover::before{opacity:1}
 
 /* цвет кнопок #1099E5 */
+.btn.primary,.btn.gold{background:#1099E5;border-color:transparent;transition:background-color .25s ease,box-shadow .25s ease,transform .12s ease}
+.btn.primary::before,.btn.gold::before{display:none}
+.btn.primary:hover,.btn.gold:hover{background:#0C7EC6;box-shadow:0 10px 26px -10px rgba(16,153,229,.5)}
+
+/* бренд «Да, дому 3D»: акцент #1099E5, скругление кнопок 128 */
+.btn,.btn.big,.btn.sm,.btn.primary,.btn.gold{border-radius:128px !important}
 .btn.primary,.btn.gold{background:#1099E5;border-color:transparent;transition:background-color .25s ease,box-shadow .25s ease,transform .12s ease}
 .btn.primary::before,.btn.gold::before{display:none}
 .btn.primary:hover,.btn.gold:hover{background:#0C7EC6;box-shadow:0 10px 26px -10px rgba(16,153,229,.5)}
