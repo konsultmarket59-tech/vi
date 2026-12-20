@@ -105,8 +105,7 @@ function hero() {
       <p class="hero-sub">${esc(T('hero.sub'))}</p>
       <div class="hero-cta"><button class="btn big primary" type="button" id="heroStart"></button><button class="btn big ow" type="button" id="heroAsk">${esc(T('hero.btn2'))}</button></div>
       <p class="hero-free">${esc(T('hero.free'))}</p>
-      <p class="hero-priv">${esc(T('hero.priv'))}</p>
-      <p class="hero-next">${esc(T('hero.next'))}</p></div>
+      <p class="hero-priv">${esc(T('hero.priv'))}</p></div>
       ${own ? '' : `<span class="hero-cap">${esc(T('hero.cap'))}</span>`}</div>`;
   $('#heroStart').onclick = toWork;
   DK.syncHeroCta();
