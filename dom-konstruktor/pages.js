@@ -48,7 +48,7 @@ module.exports = function pages(ctx) {
   const ICONS = {};
   try { fs.readdirSync(path.join(ROOT, 'brand', 'icons')).filter(f => f.endsWith('.svg')).forEach(f => { const m = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(fs.readFileSync(path.join(ROOT, 'brand', 'icons', f), 'utf8')); if (m) ICONS[f.slice(0, -4)] = m[1].replace(/\s*\n\s*/g, ''); }); } catch (e) { /* без иконок */ }
   const ic = (n, s) => `<svg class="ic" width="${s || 20}" height="${s || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
-  const LOGO = (h) => `<img src="/brand/logo-horizontal.svg?v=7" alt="${esc(BRAND)}" height="${h}" class="logo-img">`;
+  const LOGO = (h) => `<img src="/brand/logo-horizontal.svg?v=8" alt="${esc(BRAND)}" height="${h}" class="logo-img">`;
   // фон «сетка и узлы»: узел — точка Ø 10 на пересечении сетки 64 px
   const nodes = (list) => list.map(([x, y, c]) => `<i class="node" style="left:${x * 64 - 5}px;top:${y * 64 - 5}px;background:var(--ld-${c})"></i>`).join('');
   const SERVICE_ICON = { 'konstruktor-doma': 'layout-grid', 'podbor-stroitelnoj-kompanii': 'users', 'eskiznyj-proekt': 'file-text', 'raschet-stoimosti-doma': 'calculator', 'dlya-stroitelnyh-kompanij': 'building-2', 'dorabotka-eskiza-arhitektorom': 'compass' };
@@ -142,7 +142,7 @@ module.exports = function pages(ctx) {
 <meta property="og:type" content="${r.kind === 'post' ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canon)}"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:locale" content="ru_RU"><meta property="og:image" content="${esc(/^https?:/.test(og) ? og : b + og)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${r.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large'}">
 ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : ''}
-<link rel="icon" href="/brand/favicon-32.png?v=7" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=7"><meta name="theme-color" content="#19317B"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="icon" href="/brand/favicon-32.png?v=8" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=8"><meta name="theme-color" content="#19317B"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/brand/ld.css?v=3">
 <link rel="stylesheet" href="/css/pages.css">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${metrika(S)}${social(S, true)}</head>

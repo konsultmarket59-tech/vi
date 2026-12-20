@@ -129,7 +129,7 @@ function about() {
     </div>
   </div></section><section class="band band-g"><div class="home-in">
     <div class="ab-rev" style="--d:.1s">
-      <h2 class="can-t">${esc(T('can.t'))}<img src="brand/logo-horizontal.svg?v=7" alt="Да, дому 3D"></h2>
+      <h2 class="can-t">${esc(T('can.t'))}<img src="brand/logo-horizontal.svg?v=8" alt="Да, дому 3D"></h2>
       <p class="can-sub">${esc(T('can.sub'))}</p>
       <p class="can-lead">${esc(T('can.lead'))}</p>
       <div class="ab-cols">
