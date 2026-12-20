@@ -19,12 +19,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 DK.esc = esc;
 
 DK.renderCatalog = function (el, kind, f) {
-  const want = kind === 'arch' ? ['architect', 'bureau'] : ['builder'];
+  let want = kind === 'arch' ? ['architect', 'bureau'] : kind === 'all' ? ['builder', 'architect', 'bureau'] : ['builder'];
+  if (f.dir === 'build') want = ['builder'];
+  else if (f.dir === 'arch') want = ['architect', 'bureau'];
   const q = (f.q || '').trim().toLowerCase();
   const items = list.filter(c => want.includes(c.type))
     .filter(c => !f.city || (c.regions || [c.city]).concat(c.city).some(x => x.toLowerCase().includes(f.city.toLowerCase())))
-    .filter(c => !f.mat || (c.materials || []).includes(f.mat))
-    .filter(c => !f.cls || (c.classes || []).includes(f.cls))
+    .filter(c => f.dir === 'arch' || !f.mat || (c.materials || []).includes(f.mat))
+    .filter(c => f.dir === 'arch' || !f.cls || (c.classes || []).includes(f.cls))
     .filter(c => !q || (c.name + ' ' + c.about + ' ' + c.city).toLowerCase().includes(q))
     .sort((a, b) => (b.verified ? 1 : 0) - (a.verified ? 1 : 0) || (b.rating || 0) - (a.rating || 0));
   if (!items.length) {

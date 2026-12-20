@@ -241,6 +241,7 @@ details.more{font-size:12.5px;color:var(--muted);line-height:1.5;margin:6px 0}de
 .wrap .lead{font-size:15.5px;color:var(--muted);max-width:760px}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:var(--panel);border-radius:var(--r);padding:12px 14px}
 .filters .fld{min-width:150px;flex:1}
+.filters .fld-dir{min-width:235px;flex:1.5}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .org{background:var(--panel);border-radius:var(--r);padding:16px 18px;display:grid;gap:10px;align-content:start;border:1px solid var(--line)}
 .org header{display:flex;justify-content:space-between;gap:10px}
@@ -482,7 +483,6 @@ h1{text-transform:uppercase;letter-spacing:.01em}
       <button data-page="home" aria-current="page">Главная</button>
       <button data-page="project">3D конструктор</button>
       <button data-page="builders">Подрядчики</button>
-      <button data-page="arch">Архитекторы</button>
       <a href="/uslugi/">Услуги</a><a href="/blog/">Блог</a><a href="/o-nas/">О нас</a>
     </nav>
     <div class="top-r"><button class="btn primary cta" data-act="lead">Подобрать подрядчика</button>
@@ -716,22 +716,14 @@ h1{text-transform:uppercase;letter-spacing:.01em}
   <!-- каталоги -->
   <main class="page" id="page-builders" hidden>
     <div class="wrap">
-      <h1>Строительные компании ИЖС</h1>
-      <p class="lead">Обращайтесь напрямую — бесплатно. Или оставьте заявку на подбор: соберём техзадание, получим расчёты от нескольких компаний, разберём цены и примеры работ и запишем на встречу в офис.</p>
+      <h1>Подрядчики</h1>
+      <p class="lead">Строительные компании, архитекторы и проектные бюро. Обращайтесь напрямую — бесплатно. Или оставьте заявку на подбор: соберём техзадание, получим расчёты от нескольких компаний, разберём цены и примеры работ и запишем на встречу в офис.</p>
       <div class="filters" data-for="builders"></div>
       <div class="grid" id="list-builders"></div>
-      <div class="join"><div><b>Вы строите дома?</b><p>Зарегистрируйтесь — получайте заявки с готовой планировкой, техзаданием и бюджетом в вашем городе.</p></div><button class="btn gold big" data-act="join">Добавить компанию</button></div>
+      <div class="join"><div><b>Вы строите дома или проектируете?</b><p>Зарегистрируйтесь — получайте заявки с готовой планировкой, техзаданием и бюджетом в вашем городе. Архитекторам и бюро — профиль и портфолио.</p></div><button class="btn gold big" data-act="join">Добавить компанию или профиль</button></div>
     </div>
   </main>
-  <main class="page" id="page-arch" hidden>
-    <div class="wrap">
-      <h1>Архитекторы и бюро</h1>
-      <p class="lead">Эскиз из конструктора — хорошая отправная точка. Архитектор доведёт его до проекта: АР, КР, инженерные разделы, привязка к участку.</p>
-      <div class="filters" data-for="arch"></div>
-      <div class="grid" id="list-arch"></div>
-      <div class="join"><div><b>Вы архитектор?</b><p>Добавьте профиль и портфолио — клиенты с эскизами домов ищут исполнителя здесь.</p></div><button class="btn gold big" data-act="join">Добавить профиль</button></div>
-    </div>
-  </main>
+
   <main class="page" id="page-cab" hidden>
     <div class="wrap"><h1>Личный кабинет</h1><div id="cabBody"></div></div>
   </main>

@@ -85,17 +85,6 @@ DK.projCard = (x) => {
       <div class="pc-meta"><span>${esc(x.author ? x.author.name : '')}${x.author && x.author.verified ? ' · архитектор' : ''}</span><span>проект: ${x.price ? rub(x.price) : 'бесплатно'}</span></div>
       <span class="pc-more">Подробнее ${ic('arrow-right', 14)}</span></div></article>`;
 };
-/* карточка подрядчика по ContractorCard */
-const orgCard = (c) => {
-  const ini = String(c.name || '?').replace(/[«»"]/g, '').replace(/^(СК|ООО|ИП)\s+/, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-  const role = { builder: 'Строительство домов', architect: 'Архитектор', bureau: 'Архитектурное бюро' }[c.type] || '';
-  const stars = c.rating ? `<span class="cc-rate"><b>${Number(c.rating).toFixed(1)}</b><span class="st">${'★'.repeat(Math.round(c.rating))}</span>${c.reviews ? `<small>${c.reviews} отзывов</small>` : ''}</span>` : '';
-  return `<article class="ccard"><div class="cc-head"><span class="cc-av">${esc(ini)}</span><div><b>${esc(c.name)}</b><small>${role}</small></div></div>${stars}
-    <div class="cc-meta"><span>${ic('map-pin', 14)}${esc((c.regions && c.regions.length ? c.regions : [c.city]).filter(Boolean).join(', '))}</span>${c.since ? `<span>${ic('briefcase', 14)}На рынке с ${esc(c.since)} года</span>` : ''}</div>
-    <div class="cc-trust"><span class="ok">${ic('badge-check', 14)}Проверен</span>${c.escrow ? `<span>${ic('file-check', 14)}Эскроу</span>` : ''}${c.banks && c.banks.length ? `<span>${ic('building-2', 14)}${c.banks.length} ${c.banks.length === 1 ? 'банк' : c.banks.length < 5 ? 'банка' : 'банков'}</span>` : ''}</div>
-    <div class="cc-act">${c.phone ? `<a class="btn primary" href="tel:${esc(String(c.phone).replace(/[^+\d]/g, ''))}">Связаться ${ic('arrow-right', 14)}</a>` : `<button class="btn primary" type="button" data-act="lead">Связаться ${ic('arrow-right', 14)}</button>`}<button class="btn" type="button" data-go="${c.type === 'builder' ? 'builders' : 'arch'}">Профиль</button></div></article>`;
-};
-
 function hero() {
   const h = $('#hero'); if (!h) return;
   // фото задаётся в CRM → «Контент сайта» → «Настройки сайта»; по умолчанию — дом, спроектированный на платформе
@@ -174,10 +163,7 @@ function mid() {
 async function more() {
   const m = $('#homeMore'); if (!m) return;
   const faq = [1, 2, 3, 4, 5, 6].map(n => `<details class="ab-rev" style="--d:${n * 0.05}s"><summary>${esc(T('faq' + n + '.q'))}</summary><p>${esc(T('faq' + n + '.a'))}</p></details>`).join('');
-  m.innerHTML = `<section class="band band-w"><div class="home-in">
-    <section id="hmOrg" hidden><div class="sec-t"><h2>${esc(T('home.org'))}</h2><button class="btn tertiary" type="button" data-go="builders">Все подрядчики ${ic('arrow-right', 14)}</button></div><div class="pgrid3" id="hmOrgList"></div></section>
-  </div></section><section class="band band-g"><div class="home-in"><div class="mid-head ab-rev"><h2>${esc(T('faq.t'))}</h2><p class="can-sub">${esc(T('faq.sub'))}</p><p class="muted mid-lead">${esc(T('faq.lead'))}</p></div><div class="faq-l">${faq}</div></section>
-  </div></section><section class="band band-w"><div class="home-in"><section class="navy-ban ab-rev" style="margin:0"><div class="hero-grid" aria-hidden="true"></div><span class="node nd-cyan b1"></span><span class="node nd-orange b2"></span><span class="node nd-blue b3"></span><span class="node nd-coral b4"></span>
+  m.innerHTML = `<section class="band band-w"><div class="home-in"><div class="mid-head ab-rev"><h2>${esc(T('faq.t'))}</h2><p class="can-sub">${esc(T('faq.sub'))}</p><p class="muted mid-lead">${esc(T('faq.lead'))}</p></div><div class="faq-l">${faq}</div></div></section><section class="band band-g"><div class="home-in"><section class="navy-ban ab-rev" style="margin:0"><div class="hero-grid" aria-hidden="true"></div><span class="node nd-cyan b1"></span><span class="node nd-orange b2"></span><span class="node nd-blue b3"></span><span class="node nd-coral b4"></span>
       <div><h2>${esc(T('fin.t'))}</h2><p>${esc(T('fin.lead'))}</p>
       <div class="hero-cta"><button class="btn big" type="button" id="finStart">${esc(T('fin.btn'))} ${ic('chevron-right', 16)}</button></div></div></section></div></section>`;
   $('#finStart').onclick = toWork;
@@ -187,11 +173,6 @@ async function more() {
   const rev = $$('.ab-rev', m);
   if (reduced || !('IntersectionObserver' in window)) rev.forEach(el => el.classList.add('in'));
   else { const ro = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }), { threshold: 0.12 }); rev.forEach(el => ro.observe(el)); }
-  try {
-    const orgs = (await DK.loadCatalog()).slice().sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.type === 'builder') - (a.type === 'builder')).slice(0, 3);
-    if (orgs.length) { $('#hmOrgList').innerHTML = orgs.map(orgCard).join(''); $('#hmOrg').hidden = false;
-      $$('#hmOrgList [data-go]').forEach(b => b.onclick = () => DK.goPage(b.dataset.go)); $$('#hmOrgList [data-act="lead"]').forEach(b => b.onclick = () => document.querySelector('.top [data-act="lead"]').click()); }
-  } catch (e) { /* каталог недоступен */ }
 }
 DK.howInit = function () {
   hero(); about(); mid(); more();

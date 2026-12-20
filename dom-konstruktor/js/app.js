@@ -644,6 +644,7 @@ function undo() { if (hi > 0) { hi--; P = JSON.parse(hist[hi]); sel = null; save
 function redo() { if (hi < hist.length - 1) { hi++; P = JSON.parse(hist[hi]); sel = null; save(); refresh(); if (v3 && view !== 'plan') v3.rebuild(); } }
 
 function page(id, fromHash) {
+  if (id === 'arch') { id = 'builders'; if (location.hash === '#arch') history.replaceState(null, '', location.pathname + location.search + '#builders'); }
   if (id === 'projects') { // каталог живёт под конструктором во вкладке «3D конструктор»
     $$('main.page').forEach(mm => { mm.hidden = mm.id !== 'page-project'; });
     $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === 'project' ? 'page' : 'false'));
@@ -652,7 +653,7 @@ function page(id, fromHash) {
     setTimeout(() => { const c = document.getElementById('catalogSec'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 80);
     return;
   }
-  if (!['home', 'project', 'builders', 'arch', 'how', 'cab', 'company'].includes(id)) id = 'home';
+  if (!['home', 'project', 'builders', 'how', 'cab', 'company'].includes(id)) id = 'home';
   $$('dialog[open]').forEach(d => { if (d.id !== 'leadDlg') d.close(); });
   $$('main.page').forEach(m => { m.hidden = m.id !== 'page-' + id; });
   $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === id ? 'page' : 'false'));
@@ -666,11 +667,14 @@ const filt = { builders: {}, arch: {} };
 function bindCatalog() {
   $$('.filters[data-for]').forEach(el => {
     const k = el.dataset.for;
-    el.innerHTML = `<label class="fld">Город<input data-f="city" list="cityList" placeholder="Любой"></label>
-      <label class="fld">Материал<select data-f="mat"><option value="">Любой</option>${Object.entries(DK.MATS).map(([m, n]) => `<option value="${m}">${n}</option>`).join('')}</select></label>
-      ${k === 'builders' ? `<label class="fld">Класс<select data-f="cls"><option value="">Любой</option>${Object.entries(C.prices).map(([c, v]) => `<option value="${c}">${v.n}</option>`).join('')}</select></label>` : ''}
+    el.innerHTML = `<label class="fld fld-dir">Направление<select data-f="dir"><option value="">Архитектура и строительство</option><option value="build">Строительство</option><option value="arch">Архитектура</option></select></label>
+      <label class="fld">Город<input data-f="city" list="cityList" placeholder="Любой"></label>
+      <label class="fld" data-mat>Материал<select data-f="mat"><option value="">Любой</option>${Object.entries(DK.MATS).map(([m, n]) => `<option value="${m}">${n}</option>`).join('')}</select></label>
+      ${k === 'builders' ? `<label class="fld" data-cls>Класс<select data-f="cls"><option value="">Любой</option>${Object.entries(C.prices).map(([c, v]) => `<option value="${c}">${v.n}</option>`).join('')}</select></label>` : '' }
       <label class="fld">Поиск<input data-f="q" placeholder="Название, услуга"></label>`;
-    $$('[data-f]', el).forEach(i => i.addEventListener('input', () => { filt[k][i.dataset.f] = i.value; renderLists(); }));
+    const syncDir = () => { const onlyArch = filt[k].dir === 'arch'; $$('[data-mat], [data-cls]', el).forEach(l => { l.style.display = onlyArch ? 'none' : ''; }); };
+    syncDir();
+    $$('[data-f]', el).forEach(i => i.addEventListener('input', () => { filt[k][i.dataset.f] = i.value; if (i.dataset.f === 'dir') syncDir(); renderLists(); }));
   });
   $('#joinMats').innerHTML = Object.entries(DK.MATS).map(([m, n]) => `<label class="chk"><input type="checkbox" name="mat" value="${m}">${n}</label>`).join('');
   $('[data-close]', $('#joinDlg')).onclick = () => $('#joinDlg').close();
@@ -696,8 +700,7 @@ function bindCatalog() {
 let catalogLoaded = false;
 async function renderLists() {
   if (!catalogLoaded) { catalogLoaded = true; await DK.loadCatalog(); }
-  DK.renderCatalog($('#list-builders'), 'builders', filt.builders);
-  DK.renderCatalog($('#list-arch'), 'arch', filt.arch);
+  DK.renderCatalog($('#list-builders'), 'all', filt.builders);
 }
 
 /* ---------- анкета ---------- */
