@@ -59,7 +59,7 @@ let v3 = null;
 
 /* ---------- утилиты ---------- */
 let toastT = 0;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+function toast(m, ms) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2600); }
 function download(name, url) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 function seg(el, val, attr) { $$('button', el).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val)))); }
 function money(v) { return v.toLocaleString('ru-RU', { maximumFractionDigits: 1 }); }
@@ -418,8 +418,32 @@ function hint() {
   $('#hint').textContent = view === 'plan' ? H.plan + att : H[view];
   $('#toolHint').textContent = view === 'plan' ? H.plan : '';
 }
+let daFirstClosed = false, daWalkShown = false, daWalkClosed = false;
+function renderDaCard(mode) {
+  const c = $('#daCard'); if (!c || (c.dataset.mode === mode && c.dataset.ready === '1')) return;
+  c.dataset.mode = mode; c.dataset.ready = '1';
+  if (mode === 'first') {
+    c.innerHTML = `<b>${esc(DK.t('da.plan.t'))}</b><div class="da-row"><button type="button" class="btn sm primary" data-da-go>${esc(DK.t('da.plan.btn'))}</button></div><button type="button" class="da-x" aria-label="Закрыть">×</button>`;
+    $('[data-da-go]', c).onclick = () => setView('walk');
+    $('.da-x', c).onclick = () => { daFirstClosed = true; c.hidden = true; };
+  } else {
+    c.innerHTML = `<b>${esc(DK.t('da.walk.t'))}</b><div class="da-row"><button type="button" class="btn sm primary" data-da-save>${esc(DK.t('da.walk.save'))}</button><button type="button" class="btn sm" data-da-cmp>${esc(DK.t('da.walk.cmp'))}</button></div><button type="button" class="da-x" aria-label="Закрыть">×</button>`;
+    $('[data-da-save]', c).onclick = () => DK.Market.openPublish('private');
+    $('[data-da-cmp]', c).onclick = () => { if (DK.Market.openCabinet) DK.Market.openCabinet('client'); else DK.goPage('cab'); };
+    $('.da-x', c).onclick = () => { daWalkClosed = true; c.hidden = true; };
+  }
+}
+function updateDaCard(prevView) {
+  const c = $('#daCard'); if (!c) return;
+  if (view !== 'plan') { c.hidden = true; return; }
+  if (prevView === 'walk' && !daWalkShown) { daWalkShown = true; renderDaCard('walk'); }
+  if (c.dataset.mode === 'walk' && c.dataset.ready === '1') { c.hidden = daWalkClosed; return; }
+  if (daFirstClosed) { c.hidden = true; return; }
+  renderDaCard('first'); c.hidden = false;
+}
 function setView(v) {
   if (siteOn && v === 'int') v = 'ext';
+  const prevView = view;
   view = v;
   const key = v === 'plan' && siteOn ? 'site' : v;
   document.body.className = 'v-' + key;
@@ -439,6 +463,7 @@ function setView(v) {
     }).catch(() => { $('#loading').textContent = 'Не удалось загрузить 3D — проверьте интернет'; });
   }
   hint();
+  updateDaCard(prevView);
 }
 function setFloor(f) {
   if (f === 'site') {
@@ -628,6 +653,7 @@ function bind() {
   });
   // страницы
   $$('nav.main button').forEach(b => b.onclick = () => { page(b.dataset.page); if (b.dataset.page === 'home') window.scrollTo({ top: 0, behavior: 'smooth' }); else if (b.dataset.page === 'project') { window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+  $$('header.top a.logo').forEach(a => a.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); a.classList.remove('yes-pulse'); void a.offsetWidth; a.classList.add('yes-pulse'); clearTimeout(a._yesT); a._yesT = setTimeout(() => a.classList.remove('yes-pulse'), 700); page('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $$('[data-act="lead"]').forEach(b => b.onclick = openLead);
   $$('[data-act="join"]').forEach(b => b.onclick = () => $('#joinDlg').showModal());
   window.addEventListener('hashchange', () => location.hash ? hashRoute() : page('home', true));
@@ -657,8 +683,8 @@ function page(id, fromHash) {
   $$('dialog[open]').forEach(d => { if (d.id !== 'leadDlg') d.close(); });
   $$('main.page').forEach(m => { m.hidden = m.id !== 'page-' + id; });
   $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === id ? 'page' : 'false'));
-  if (!fromHash) history.replaceState(null, '', (id === 'home' ? location.pathname : '#' + id) + location.search);
-  if (id === 'project') { if (view === 'plan') { plan.size(); plan.fit(); } else setView(view); } else if (id === 'home') { if (v3) v3.stop(); }
+  if (!fromHash) history.replaceState(null, '', location.pathname + location.search + (id === 'home' ? '' : '#' + id));
+  if (id === 'project') { if (view === 'plan') { plan.size(); plan.fit(); updateDaCard(); } else setView(view); } else if (id === 'home') { if (v3) v3.stop(); if (DK.syncHeroCta) DK.syncHeroCta(); }
   else { if (v3) v3.stop(); if (id === 'projects') DK.Market.renderProjects(); else if (id === 'cab') DK.Market.renderCab(); else if (id === 'company') DK.Company.render(); else renderLists(); }
 }
 
@@ -716,6 +742,7 @@ function bindLead() {
   $('#lSvcR').textContent = 'Проект — компаниям вашего города, вам — отчёт о предложениях. ' + rub(C.reportPrice || 1500);
   $('#lSvcF').textContent = 'Выбор компании, сравнение стоимости и технологий, график, договор. Данные закрыты до встречи. ' + rub(C.fullPrice || 14900) + ', компания вернёт при договоре';
   $('#lNext').onclick = next; $('#lBack').onclick = () => go(step - 1);
+  const lbh = $('#lBackHome'); if (lbh) lbh.onclick = () => { $('#leadDlg').close(); page('project'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 }
 function openLead() {
   go(0); $('#leadDlg').showModal();

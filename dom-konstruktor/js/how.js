@@ -55,7 +55,7 @@ function buildDlg() {
   d.open2 = (k) => { d.showModal(); sp.show(k || 0); };
 }
 DK.openHow = (k) => { buildDlg(); $('#howDlg').open2(k); };
-function toWork() { DK.goPage && DK.goPage('project'); const w = $('#page-project .work'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function toWork() { try { sessionStorage.setItem('dk-da-started', '1'); } catch (e) { /* приватный режим */ } if (DK.syncHeroCta) DK.syncHeroCta(); DK.goPage && DK.goPage('project'); const w = $('#page-project .work'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
 /* быстрый фильтр: те же поля, что в каталоге проектов */
 DK.QF = {
@@ -85,6 +85,13 @@ DK.projCard = (x) => {
       <div class="pc-meta"><span>${esc(x.author ? x.author.name : '')}${x.author && x.author.verified ? ' · архитектор' : ''}</span><span>проект: ${x.price ? rub(x.price) : 'бесплатно'}</span></div>
       <span class="pc-more">Подробнее ${ic('arrow-right', 14)}</span></div></article>`;
 };
+function projectStarted() {
+  try { return !!(localStorage.getItem('dk-project-v2') || localStorage.getItem('dk-project-v1') || sessionStorage.getItem('dk-da-started')); } catch (e) { return false; }
+}
+DK.syncHeroCta = function () {
+  const b = $('#heroStart'); if (!b) return;
+  b.innerHTML = esc(projectStarted() ? T('da.continue') : T('hero.btn1')) + ' ' + ic('chevron-right', 16);
+};
 function hero() {
   const h = $('#hero'); if (!h) return;
   // фото задаётся в CRM → «Контент сайта» → «Настройки сайта»; по умолчанию — дом, спроектированный на платформе
@@ -93,15 +100,18 @@ function hero() {
   h.innerHTML = `<img class="hero-bg" src="${esc(H.src)}"${H.small ? ` srcset="${esc(H.small)} 1000w, ${esc(H.src)} 2000w" sizes="100vw"` : ''} alt="${esc(H.alt)}" fetchpriority="high">
     <div class="hero-shade" aria-hidden="true"></div>
     <div class="hero-in"><div class="hero-main">
+      <div class="hero-kicker">${esc(T('hero.kicker'))}</div>
       <h1>${esc(T('hero.h1'))}</h1>
-      <p>${esc(T('hero.sub'))}</p>
-      <div class="hero-cta"><button class="btn big w" type="button" id="heroStart">${esc(T('hero.btn1'))} ${ic('chevron-right', 16)}</button><button class="btn big ow" type="button" id="heroAsk">${esc(T('hero.btn2'))}</button></div>
+      <p class="hero-sub">${esc(T('hero.sub'))}</p>
+      <div class="hero-cta"><button class="btn big primary" type="button" id="heroStart"></button><button class="btn big ow" type="button" id="heroAsk">${esc(T('hero.btn2'))}</button></div>
       <p class="hero-free">${esc(T('hero.free'))}</p>
-      <p class="hero-priv">${esc(T('hero.priv'))}</p></div>
+      <p class="hero-priv">${esc(T('hero.priv'))}</p>
+      <p class="hero-next">${esc(T('hero.next'))}</p></div>
       ${own ? '' : `<span class="hero-cap">${esc(T('hero.cap'))}</span>`}</div>`;
   $('#heroStart').onclick = toWork;
-  // «Получить консультацию» — анкета подбора (кнопка в шапке сайта)
-  $('#heroAsk').onclick = () => { const b = document.querySelector('[data-act="lead"]'); if (b) b.click(); };
+  DK.syncHeroCta();
+  // «Сначала посмотреть пример» — к каталогу проектов, созданных в конструкторе
+  $('#heroAsk').onclick = () => { if (DK.goPage) DK.goPage('projects'); else location.hash = 'projects'; };
 }
 function steps() { /* секция «5 шагов» на главной заменена блоками mid(): «Дом для вашей жизни» и далее */ }
 /* о проекте: «Не выбирайте дом вслепую» с четырьмя пунктами, затем «Что можно сделать с Да, дому 3D» — бесплатно и в кабинете; тексты — в CRM.
@@ -114,6 +124,7 @@ function about() {
     <div class="blind">
       <h2 class="ab-rev">${esc(T('blind.t'))}</h2>
       <div><p class="blind-lead ab-rev" style="--d:.08s">${esc(T('blind.lead'))}</p>
+      <p class="blind-help ab-rev" style="--d:.12s">${esc(T('blind.help'))}</p>
       <div class="blind-grid">${num(1)}${num(2)}${num(3)}${num(4)}</div></div>
     </div>
   </div></section><section class="band band-g"><div class="home-in">
@@ -142,16 +153,17 @@ function about() {
 function mid() {
   const s = $('#steps'); if (!s) return;
   const cards = (k) => [1, 2, 3, 4].map(n => `<article class="lifec ab-rev" style="--d:${n * 0.07}s"><h3>${esc(T(k + n + '.t'))}</h3><p>${esc(T(k + n + '.d'))}</p></article>`).join('');
-  const head = (t, sub, lead) => `<div class="mid-head ab-rev"><h2>${esc(T(t))}</h2><p class="can-sub">${esc(T(sub))}</p><p class="muted mid-lead">${esc(T(lead))}</p></div>`;
+  const head = (t, sub, lead) => `<div class="mid-head ab-rev"><h2>${esc(T(t))}</h2>${sub && T(sub) ? `<p class="can-sub">${esc(T(sub))}</p>` : '' }${lead && T(lead) ? `<p class="muted mid-lead">${esc(T(lead))}</p>` : '' }</div>`;
   const pace = (n) => `<div class="pacei ab-rev" style="--d:${n * 0.06}s"><b>${String(n).padStart(2, '0')}</b><h3>${esc(T('pace' + n + '.t'))}</h3><p>${esc(T('pace' + n + '.d'))}</p></div>`;
   const lines = (k) => DK.tList(k).map(x => `<li>${esc(x)}</li>`).join('');
-  s.innerHTML = `<section class="band band-w"><div class="home-in">${head('life.t', 'life.sub', 'life.lead')}<div class="life-grid">${cards('life')}</div></div></section>
+  s.innerHTML = `<section class="band band-w"><div class="home-in">${head('life.t', 'life.sub', 'life.lead')}<div class="life-grid">${cards('life')}</div><div class="life-foot ab-rev"><p class="life-note">${esc(T('life.note'))}</p><button class="btn primary big" type="button" id="lifeStart">${esc(T('life.btn'))} ${ic('chevron-right', 16)}</button></div></div></section>
     <section class="band band-g"><div class="home-in">${head('keep.t', 'keep.sub', 'keep.lead')}<div class="life-grid">${cards('keep')}</div></div></section>
-    <section class="band band-w"><div class="home-in"><div class="mid-head ab-rev"><h2>${esc(T('pace.t'))}</h2><p class="muted mid-lead">${esc(T('pace.lead'))}</p></div><div class="pace-grid">${pace(1)}${pace(2)}${pace(3)}${pace(4)}${pace(5)}</div></div></section>
+    <section class="band band-w"><div class="home-in">${head('pace.t', '', 'pace.lead')}<div class="pace-grid">${pace(1)}${pace(2)}${pace(3)}${pace(4)}${pace(5)}</div><p class="pace-foot ab-rev">${esc(T('pace.foot'))}</p></div></section>
     <section class="band band-g"><div class="home-in"><h2 class="ab-rev" style="max-width:860px">${esc(T('pro.t'))}</h2><div class="pro2 ab-rev" style="--d:.1s">
       <div><h3>${esc(T('proA.t'))}</h3><ul class="plist">${lines('proA')}</ul></div>
       <div><h3>${esc(T('proB.t'))}</h3><ul class="plist paid">${lines('proB')}</ul></div></div></div></section>
   `;
+  const ls = $('#lifeStart'); if (ls) ls.onclick = toWork;
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rev = $$('.ab-rev', s);
   if (reduced || !('IntersectionObserver' in window)) rev.forEach(el => el.classList.add('in'));
@@ -165,7 +177,7 @@ async function more() {
   const faq = [1, 2, 3, 4, 5, 6].map(n => `<details class="ab-rev" style="--d:${n * 0.05}s"><summary>${esc(T('faq' + n + '.q'))}</summary><p>${esc(T('faq' + n + '.a'))}</p></details>`).join('');
   m.innerHTML = `<section class="band band-w"><div class="home-in"><div class="mid-head ab-rev"><h2>${esc(T('faq.t'))}</h2><p class="can-sub">${esc(T('faq.sub'))}</p><p class="muted mid-lead">${esc(T('faq.lead'))}</p></div><div class="faq-l">${faq}</div></div></section><section class="band band-g"><div class="home-in"><section class="navy-ban ab-rev" style="margin:0"><div class="hero-grid" aria-hidden="true"></div><span class="node nd-cyan b1"></span><span class="node nd-orange b2"></span><span class="node nd-blue b3"></span><span class="node nd-coral b4"></span>
       <div><h2>${esc(T('fin.t'))}</h2><p>${esc(T('fin.lead'))}</p>
-      <div class="hero-cta"><button class="btn big" type="button" id="finStart">${esc(T('fin.btn'))} ${ic('chevron-right', 16)}</button></div></div></section></div></section>`;
+      <div class="hero-cta"><button class="btn big" type="button" id="finStart">${esc(T('fin.btn'))} ${ic('chevron-right', 16)}</button></div><p class="fin-note">${esc(T('fin.note'))}</p></div></section></div></section>`;
   $('#finStart').onclick = toWork;
   $$('[data-go]', m).forEach(b => b.onclick = () => DK.goPage(b.dataset.go));
   // плавное появление

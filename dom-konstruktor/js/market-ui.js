@@ -101,7 +101,7 @@ const VBADGE = () => `<span class="verified" title="Планировку про�
 const VSTATUS = { requested: 'заявка принята, ждёт оплаты', paid: 'оплачено, скоро возьмём в работу', in_work: 'архитектор и инженер проверяют проект', verified: 'проверено', rejected: 'отклонено — менеджер расскажет, что поправить', outdated: 'проект изменён после проверки — отметка снята', none: 'отметка снята' };
 
 /* ---------- публикация и сохранение в кабинет: сначала фильтр качества ---------- */
-let pubVis = 'private', pubArch = false, pubQ = null;
+let pubVis = 'private', pubArch = false, pubQ = null, verTargetId = null;
 const qLi = (lv, c) => `<li class="${lv}">${esc(c.txt)}${c.fid ? `<button type="button" data-fid="${esc(c.fid)}">показать</button>` : ''}</li>`;
 function qualityBox(q) {
   pubQ = q;
@@ -152,13 +152,28 @@ function bindPublish() {
       DK.appApi.setCloud(r.id, f.title.value);
       $('#pubDlg').close();
       if (r.verifyAsked) setTimeout(() => DK.toast && DK.toast('Заявка на верификацию принята — менеджер свяжется по оплате'), 1800);
-      if (pubVis === 'private') { DK.toast && DK.toast(r.updated ? 'Проект обновлён в кабинете' : 'Проект сохранён в кабинет'); }
+      if (pubVis === 'private') { DK.toast && DK.toast(r.updated ? 'Проект обновлён в кабинете — проект приватный' : (DK.t ? DK.t('da.saved') : 'Да! Ваш первый вариант сохранён. К нему можно вернуться в любой момент. Проект приватный по умолчанию.'), 5200); }
       else { DK.toast && DK.toast(r.updated ? 'Проект обновлён' : 'Проект опубликован'); DK.goPage('projects'); setTimeout(() => openProject(r.id), 300); }
     } catch (er) {
       if (er.status === 403 && /не ваш/.test(er.message)) { DK.appApi.setCloud(null); $('#pErr').textContent = 'Это чужой проект — сохраним его как ваш новый. Нажмите ещё раз.'; }
       else { $('#pErr').textContent = er.message; if (er.data && er.data.quality) qualityBox(er.data.quality); }
     }
     btn.disabled = false; btn.textContent = label;
+  };
+}
+
+function bindVerifyDlg() {
+  const vd = $('#verDlg'); if (!vd) return;
+  $$('[data-close]', vd).forEach(b => b.onclick = () => vd.close());
+  $('#verCancel').onclick = () => vd.close();
+  $('#verOk').onclick = async () => {
+    if (!verTargetId) return;
+    const btn = $('#verOk'); btn.disabled = true;
+    try {
+      await api('/api/my/project/' + verTargetId, { verify: true });
+      vd.close(); DK.toast && DK.toast('Заявка на верификацию принята — менеджер свяжется по оплате', 4200); renderCab();
+    } catch (er) { $('#verErr').textContent = er.message; }
+    btn.disabled = false;
   };
 }
 
@@ -350,9 +365,11 @@ async function renderCab() {
   $('#cabPub').onclick = () => { DK.goPage('project'); openPublish('private'); };
   $$('[data-price]', el).forEach(i => i.onchange = async () => { await api('/api/my/project/' + i.dataset.price, { price: +i.value || 0 }); DK.toast && DK.toast('Цена сохранена'); });
   $$('[data-hide]', el).forEach(b => b.onclick = async () => { try { await api('/api/my/project/' + b.dataset.hide, { status: b.dataset.st }); renderCab(); } catch (er) { DK.toast && DK.toast(er.message); } });
-  $$('[data-verify]', el).forEach(b => b.onclick = async () => {
-    if (!confirm(`Архитектор и инженер платформы проверят планировку и конструктив, исправят неточности и подготовят проект в разделе АР. Стоимость — ${vp}, оплата по счёту после звонка менеджера. Отправить заявку?`)) return;
-    try { await api('/api/my/project/' + b.dataset.verify, { verify: true }); DK.toast && DK.toast('Заявка на верификацию принята'); renderCab(); } catch (er) { DK.toast && DK.toast(er.message); }
+  $$('[data-verify]', el).forEach(b => b.onclick = () => {
+    verTargetId = b.dataset.verify;
+    $('#verPrice').textContent = vp;
+    $('#verErr').textContent = '';
+    const vd = $('#verDlg'); if (vd) vd.showModal();
   });
   $$('[data-open]', el).forEach(b => b.onclick = async () => { try { const x = await getProject(b.dataset.open); DK.appApi.load(x.project); DK.appApi.setCloud(x.id, x.title); DK.goPage('project'); } catch (er) { DK.toast && DK.toast(er.message); } });
   $$('[data-viewp]', el).forEach(b => b.onclick = async () => { try { const x = await getProject(b.dataset.viewp); DK.appApi.load(x.project); DK.appApi.setCloud(null); DK.goPage('project'); DK.toast && DK.toast('Проект заказчика открыт — ваши правки сохраняются только у вас'); } catch (er) { DK.toast && DK.toast(er.message); } });
@@ -372,7 +389,7 @@ async function renderCab() {
 
 DK.Market = {
   init() {
-    bindAuth(); bindPublish();
+    bindAuth(); bindPublish(); bindVerifyDlg();
     // «Личный кабинет»: меню для клиентов, компаний, архитекторов и вход для сотрудников
     const menu = $('#cabMenu'), btn = $('#cabBtn');
     const toggle = (on) => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };

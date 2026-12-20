@@ -474,6 +474,43 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){.node,.how-step.in .how-art,.how-step.in .how-txt,.how-step.in .how-ring{animation:none}.how-step.in .how-ic svg *{animation:none;stroke-dashoffset:0}
   .ab-rev{opacity:1;transform:none;transition:none}.ab-person,.ab-p-ic{transition:none}}
 </style>
+<style>
+/* ============ механика бренда «Да!» — надзаголовок, кнопки, микротексты ============ */
+.hero-kicker{display:inline-block;font:600 12px/1.3 var(--display);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#1099E5;padding:9px 16px;border-radius:128px;margin-bottom:24px;box-shadow:0 10px 26px -10px rgba(16,153,229,.7)}
+.hero-in{padding-top:44px !important;padding-bottom:48px !important}
+.hero-kicker{margin-bottom:18px;padding:8px 15px}
+.hero-main p.hero-sub{margin:20px 0 0 !important}
+.hero-main .hero-cta{margin-top:26px !important}
+.hero-free{margin:22px 0 0 !important}
+.hero-main p.hero-next{margin:14px 0 0 !important;padding-top:12px}
+.hero-main p.hero-next{font:400 14.5px/1.6 var(--text) !important;color:#fff !important;opacity:.9 !important;max-width:570px !important;margin:22px 0 0 !important;padding-top:16px;border-top:1px solid rgba(255,255,255,.25)}
+#heroStart.btn{box-shadow:0 14px 32px -10px rgba(16,153,229,.7)}
+#heroStart.btn:hover{transform:translateY(-1px)}
+.logo-img{transition:transform .25s cubic-bezier(.2,.7,.2,1);transform-origin:left center}
+.logo:hover .logo-img{transform:translateY(1px) scale(.975)}
+.logo:active .logo-img{transform:scale(.95)}
+@media (prefers-reduced-motion:no-preference){.logo.yes-pulse .logo-img{animation:logoYes .6s cubic-bezier(.2,.7,.2,1)}}
+@keyframes logoYes{0%{transform:scale(1)}30%{transform:scale(.9)}65%{transform:scale(1.07)}100%{transform:scale(1)}}
+.blind .blind-lead{margin-bottom:16px}
+.blind-help{font:600 16.5px/1.4 var(--display);color:#101828;margin:0 0 20px}
+.life-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;margin-top:28px;padding:24px 28px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 14px 34px -18px rgba(16,24,40,.12)}
+.life-note{margin:0;font:600 18px/1.45 var(--display);color:#101828;max-width:600px}
+.pace-foot{margin:30px 0 0;font:600 17px/1.5 var(--display);color:#101828}
+.navy-ban .hero-cta{margin-top:24px}
+.navy-ban .fin-note{margin:14px 0 0;color:#fff;opacity:.94;font-size:14.5px;font-weight:500}
+.toast{border-radius:16px;max-width:min(460px,calc(100vw - 32px));padding:13px 20px;line-height:1.45;white-space:normal;text-align:center;font-size:13.5px;box-shadow:0 16px 36px -12px rgba(16,24,40,.35)}
+.da-card{position:absolute;left:16px;bottom:58px;z-index:6;max-width:380px;background:#fff;border-radius:16px;padding:16px 20px 16px 18px;box-shadow:0 16px 38px -10px rgba(16,24,40,.26),0 0 0 1px rgba(16,153,229,.14)}
+.da-card b{display:block;font:600 15px/1.42 var(--display);color:#101828;margin:0 0 12px;padding-right:18px}
+.da-card .da-row{display:flex;flex-wrap:wrap;gap:8px}
+.da-card .da-x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:18px;line-height:1;color:#98A2B3;cursor:pointer;padding:4px}
+.da-card .da-x:hover{color:#101828}
+.lead-da{background:#E7F4FD;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.lead-da b{display:block;font:600 15px var(--display);color:#101828;margin-bottom:4px}
+.lead-da p{margin:0;font-size:13.5px;line-height:1.5;color:#3B4150}
+.lead-nr{margin-top:12px;padding:14px 16px;background:#F5F6F8;border-radius:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.lead-nr p{margin:0;font-size:13.5px;line-height:1.45;color:#3B4150;max-width:280px}
+@media (max-width:640px){.life-foot{padding:20px}.da-card{left:12px;right:12px;bottom:54px;max-width:none}}
+</style>
 </head>
 <body class="v-plan">
 <div id="app">
@@ -664,7 +701,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
         <div class="grp proj-act">
           <h3>Проект</h3>
           <button class="btn primary big" data-act="publish">Опубликовать проект</button>
-          <p class="muted note">Сохраните проект в личный кабинет, чтобы получить эскиз дома в PDF. Из кабинета — выгрузки эскиза и подбор строительной компании. При сохранении в ЛК эскизное решение будет опубликовано в каталоге; верифицированные архитекторы и строительные компании могут назначить цену за его использование.</p>
+          <p class="muted note">Проект сохраняется в личном кабинете приватно — в общий каталог он попадает только после вашего отдельного согласия. Из кабинета — эскиз в PDF, файлы для ArchiCAD и проверка архитектором.</p>
           <button class="btn big" data-act="lead">Подобрать строителя</button>
           <button class="btn sm ghost" id="resetProj">Начать заново</button>
         </div>
@@ -693,6 +730,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
           <button id="zOut" title="Отдалить">−</button>
           <button id="fit" title="Показать дом целиком">⤢</button>
         </div>
+        <div class="da-card" id="daCard" hidden></div>
         <div class="hint" id="hint"></div>
         <div class="rpop" id="roomPop" hidden></div>
         <div class="joy">идти</div>
@@ -753,6 +791,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
     <header><div><h2>Подбор строителя</h2><div class="muted" id="leadStepT"></div></div><button class="x" value="cancel" aria-label="Закрыть">×</button></header>
     <div class="prog" id="leadProg"></div>
     <section data-step="0" class="q">
+      <div class="lead-da"><b data-tx="da.calc.t">Да! Сопоставимым предложениям</b><p data-tx="da.calc.d">Отправьте строителям одно задание, чтобы сравнивать не разные описания, а одинаковый состав работ.</p></div>
       <label class="fld">Город, где будете строить<input id="lCity" list="cityList" autocomplete="address-level2" placeholder="Например, Тюмень" required></label>
       <datalist id="cityList"></datalist>
       <b>Участок в собственности?</b>
@@ -788,6 +827,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
     </section>
     <section data-step="5" class="q" hidden>
       <div class="box" id="lDone"></div>
+      <div class="lead-nr"><p data-tx="da.notready">Пока не готовы к следующему шагу? Ваш проект останется в кабинете.</p><button type="button" class="btn" id="lBackHome" data-tx="da.notready.btn">Вернуться к моему дому</button></div>
     </section>
     <div class="err-t" id="lErr"></div>
     <div class="nav"><button type="button" class="btn" id="lBack">Назад</button><button type="button" class="btn primary" id="lNext">Дальше</button></div>
@@ -869,10 +909,20 @@ h1{text-transform:uppercase;letter-spacing:.01em}
       <label class="fld">Что получает покупатель<select name="license"><option value="view">Эскиз для ознакомления и доработки</option><option value="build">Право построить один дом по эскизу</option></select></label></div>
     <div class="muted" id="pubSellNote" hidden>Продавать проектное решение и получать вознаграждение может только архитектор с подтверждённым статусом. Ваша заявка на статус — в личном кабинете; проект опубликуем бесплатно, для ознакомления и доработки.</div>
     <div class="muted">Планы этажей и вид снаружи прикрепятся автоматически. Платные продажи идут через Площадку по <a href="/dokumenty/oferta-programma-rekomendacij/" target="_blank">оферте Программы рекомендаций</a>; оплату и передачу эскиза ведёт менеджер.</div>
-    <label class="chk vchk"><input type="checkbox" name="verify"><span><b>Заказать верификацию — <span id="pubVerPrice">15 000 ₽</span></b><small>Архитектор и инженер платформы проверят планировку и конструктив и при необходимости исправят. На карточке появится отметка «Проверено», проект поднимется в каталоге. Оплата по счёту после звонка менеджера.</small></span></label>
+    <label class="chk vchk"><input type="checkbox" name="verify"><span><b>Заказать верификацию — <span id="pubVerPrice">15 000 ₽</span></b><small>Архитектор проверит решения в согласованном объёме. Перед оплатой вы увидите состав услуги и количество включённых правок. На карточке появится отметка «Проверено». Оплата — по счёту после звонка менеджера.</small></span></label>
     <label class="chk"><input type="checkbox" name="own"><span>Проект мой, принимаю <a href="/dokumenty/polzovatelskoe-soglashenie/" target="_blank">пользовательское соглашение</a> и <a href="/politika/" target="_blank">политику обработки персональных данных</a>; при продаже проектного решения — условия <a href="/dokumenty/oferta-programma-rekomendacij/" target="_blank">оферты Программы рекомендаций</a></span></label>
     <div class="nav"><span class="err-t" id="pErr"></span><button class="btn primary" type="submit">Опубликовать</button></div>
   </form>
+</dialog>
+
+<dialog id="verDlg">
+  <div class="dlg">
+    <header><div><h2 data-tx="da.ver.t">Готовы сказать «Да» профессиональной проверке?</h2></div><button class="x" type="button" data-close aria-label="Закрыть">×</button></header>
+    <p class="muted" data-tx="da.ver.d" style="margin:0">Архитектор проверит решения в согласованном объёме. Перед оплатой вы увидите состав услуги и количество включённых правок.</p>
+    <div class="box" style="margin-top:14px"><span class="muted">Стоимость проверки проекта</span><b id="verPrice" style="font-size:22px;color:#1099E5"></b><span class="muted">Оплата — по счёту после звонка менеджера. Состав услуги и количество включённых правок согласуем до оплаты.</span></div>
+    <div class="err-t" id="verErr"></div>
+    <div class="nav"><button type="button" class="btn" id="verCancel">Пока не готово</button><button type="button" class="btn primary" id="verOk">Отправить заявку</button></div>
+  </div>
 </dialog>
 
 <dialog id="cadDlg">
