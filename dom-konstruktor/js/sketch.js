@@ -9,7 +9,7 @@ const INK = '#242832', MUTED = '#5B6272', CUT = '#A3A9B7', LINE = '#E4E8EF', BOR
 const FD = (w, sz) => `${w} ${sz}px Manrope, system-ui, sans-serif`, FB = (w, sz, it) => `${it ? 'italic ' : ''}${w} ${sz}px Inter, system-ui, sans-serif`;
 const FRAME = { l: 20 * MM, t: 5 * MM, r: 5 * MM, b: 5 * MM }; // рамка: слева 20 мм под подшивку, остальные 5 мм
 const COLR = 95 * MM; // правая колонка листа плана
-const BRAND = { logo: "brand/logo-horizontal.svg?v=5", mark: "brand/mark.svg?v=5" };
+const BRAND = { logo: "brand/logo-horizontal.svg?v=6", mark: "brand/mark.svg?v=6" };
 // дисклеймер на каждом материале: проектные решения собирает автоматизированная система
 const DISC_SHORT = 'Проектное решение создано автоматизированной системой. Не является руководством к строительству: это эскиз, требует тщательной архитектурной и инженерной проработки.';
 const imgCache = {};

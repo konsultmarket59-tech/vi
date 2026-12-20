@@ -27,7 +27,7 @@ def build() -> str:
     html = html.replace('<link rel="stylesheet" href="brand/ld.css">', gf).replace('<link rel="stylesheet" href="brand/ld.css?v=2">', gf)
     for f, t in [('brand/logo-horizontal.svg', 'image/svg+xml'), ('brand/mark.svg', 'image/svg+xml'), ('brand/favicon-32.png', 'image/png'), ('brand/apple-touch-icon.png', 'image/png'), ('brand/img/hero-house.jpg', 'image/jpeg'), ('brand/img/hero-house-1000.jpg', 'image/jpeg')]:
         data = '"data:' + t + ';base64,' + base64.b64encode((ROOT / f).read_bytes()).decode() + '"'
-        html = html.replace('"' + f + '"', data).replace('"' + f + '?v=2"', data).replace('"' + f + '?v=3"', data).replace('"' + f + '?v=4"', data).replace('"' + f + '?v=5"', data)
+        html = html.replace('"' + f + '"', data).replace('"' + f + '?v=2"', data).replace('"' + f + '?v=3"', data).replace('"' + f + '?v=4"', data).replace('"' + f + '?v=5"', data).replace('"' + f + '?v=6"', data)
     return html
 
 
