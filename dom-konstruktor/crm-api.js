@@ -61,6 +61,25 @@ module.exports = function crm(ctx) {
       owner: { id: o.id, name: o.name || '—', email: o.email || '', phone: o.phone || '', city: o.city || '', role: o.role || 'user', archStatus: o.archStatus || 'none' } };
   }
   const staffPub = (u) => ({ id: u.id, name: u.name, email: u.email, staffRole: u.staffRole });
+  /* доступ компании в личный кабинет: создаёт пользователя (или новый пароль) и высылает на почту */
+  function companyAccess(companyId) {
+    const cs = companies(), c = cs.find(x => x.id === companyId);
+    if (!c) return { ok: false, error: 'Компания не найдена' };
+    const email = str(c.email, 120).toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'У компании нет почты — укажите email в карточке' };
+    const us = users();
+    let u = us.find(x => x.email === email);
+    const pass = crypto.randomBytes(4).toString('hex');
+    const salt = crypto.randomBytes(16).toString('hex');
+    if (!u) {
+      u = { id: 'u' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), email, name: c.name, phone: c.phone, city: c.city, salt, pass: hash(pass, salt), role: 'company', companyId: c.id, at: now() };
+      us.push(u);
+    } else { u.salt = salt; u.pass = hash(pass, salt); u.role = 'company'; u.companyId = c.id; }
+    writeJSON(USERS, us);
+    mail(email, 'Доступ в личный кабинет «Да, дому 3D»',
+      `Здравствуйте!\n\nКомпания «${c.name}» подключена к платформе «Да, дому 3D».\nЛичный кабинет: ${site()}/#company\nВход: ${email}\nПароль: ${pass}\n\nВ кабинете: заявки на расчёт с готовыми эскизами, профиль компании, возможности для партнёров (виджеты, 3D-вьювер, калькулятор ипотеки), полезные материалы. Пароль после первого входа храните в надёжном месте — смена пароля по запросу менеджеру.\n\nС уважением, команда «Да, дому 3D»`);
+    return { ok: true, email, sent: true };
+  }
   const fileOut = (res, l, fn) => { fn = path.basename(fn || ''); if (!(l.files || []).includes(fn)) return send(res, 404, { ok: false }); send(res, 200, fs.readFileSync(path.join(LEADS, l.id, fn)), TYPES[path.extname(fn)] || 'application/octet-stream'); };
   function summary(l) {
     const a = l.answers || {}, c = l.client || {};
@@ -122,8 +141,12 @@ module.exports = function crm(ctx) {
         return json(res, { ok: true, token: session(u.id), user: { id: u.id, name: u.name, email, role: 'company', companyId: cid } }), true;
       }
       if (p.startsWith('/api/company/')) {
-        const u = me(req); if (!u || u.role !== 'company') return send(res, 401, { ok: false, error: 'Войдите как строительная компания' }), true;
-        const comp = companies().find(c => c.id === u.companyId) || null;
+        const u = me(req); if (!u || (u.role !== 'company' && !u.staffRole)) return send(res, 401, { ok: false, error: 'Войдите как строительная компания' }), true;
+        const qid = str(url.searchParams.get('id') || '', 40);
+        const comp = companies().find(c => c.id === (u.role === 'company' ? u.companyId : qid)) || null;
+        if (p === '/api/company/me' && M === 'GET' && u.staffRole && !qid) {
+          return json(res, { list: companies().map(c => ({ id: c.id, name: c.name, city: c.city, status: c.status })) }), true;
+        }
         if (p === '/api/company/me' && M === 'GET') {
           const reqs = comp && comp.status === 'approved' ? allLeads().filter(l => (l.rfq || []).some(r => r.companies.includes(comp.id))).map(l => { const v = forCompany(l, comp.id); delete v.project; return v; }).sort((a, b) => b.at.localeCompare(a.at)) : [];
           return json(res, { company: comp, requests: reqs, grid: settings().grid, qual: QUAL }), true;
@@ -434,14 +457,21 @@ module.exports = function crm(ctx) {
         integrations.notify('askreply', { name: c.name, phone: c.phone, comment: text });
         return send(res, 200, { ok: true }), true;
       }
+      if (p === '/api/crm/company-access' && M === 'POST') {
+        const d = await body(req, 10e3);
+        return send(res, 200, companyAccess(str(d.companyId, 40))), true;
+      }
       if (p === '/api/crm/partner-requests' && M === 'GET') return send(res, 200, readJSON(path.join(DATA, 'partner-requests.json'), [])), true;
       if (p.startsWith('/api/crm/partner-request/') && M === 'POST') {
         const id = str(p.split('/').pop(), 40), d = await body(req, 10e3), f = path.join(DATA, 'partner-requests.json'), list = readJSON(f, []);
         const it = list.find(x => x.id === id); if (!it) return send(res, 404, { ok: false }), true;
         if (d.action === 'approve') {
           const cl = readJSON(path.join(DATA, 'companies.json'), []);
-          cl.push({ id: 'c' + Date.now().toString(36), status: 'pending', at: new Date().toISOString(), type: it.type, name: it.name, city: it.city, regions: [it.city], materials: [], classes: [], rating: null, reviews: 0, phone: it.phone, email: it.email, about: it.about || '', site: '', tg: '', inn: '', priceFrom: null, since: null, escrow: false, banks: [], accounts: [] });
+          const cid = 'c' + Date.now().toString(36);
+          cl.push({ id: cid, status: 'pending', at: new Date().toISOString(), type: it.type, name: it.name, city: it.city, regions: [it.city], materials: [], classes: [], rating: null, reviews: 0, phone: it.phone, email: it.email, about: it.about || '', site: '', tg: '', inn: '', priceFrom: null, since: null, escrow: false, banks: [], accounts: [] });
           writeJSON(path.join(DATA, 'companies.json'), cl);
+          const acc = companyAccess(cid);
+          return send(res, 200, { ok: true, access: acc }), true;
         }
         writeJSON(f, list.filter(x => x.id !== id));
         return send(res, 200, { ok: true }), true;

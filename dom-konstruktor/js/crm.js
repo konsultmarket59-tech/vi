@@ -391,18 +391,29 @@ async function renderCompanies() {
     <td>${esc(c.phone)}<br><small>${esc(c.email || '')}</small><br><small class="muted">${esc((c.accounts || []).join(', '))}</small></td><td>${esc(c.inn || '')}</td>
     <td><select class="cs">${['pending', 'approved', 'rejected'].map(s => `<option value="${s}"${c.status === s ? ' selected' : ''}>${{ pending: 'На проверке', approved: 'Одобрена', rejected: 'Отклонена' }[s]}</option>`).join('')}</select></td>
     <td><input class="cr" type="number" min="0" max="5" step="0.1" value="${c.rating || ''}" style="width:70px"></td>
-    <td>${me.staffRole === 'admin' ? '<button class="btn sm ghost cdel">Удалить</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Компаний нет</td></tr>'}</tbody></table></div>`;
+    <td style="white-space:nowrap">${me.staffRole === 'admin' ? '<button class="btn sm ghost cacc" title="Создать/обновить вход в личный кабинет и выслать на почту">Доступ</button> <button class="btn sm ghost cdel">Удалить</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Компаний нет</td></tr>'}</tbody></table></div>`;
   $$('#askBox [data-reply-send]').forEach(b => b.onclick = async () => {
     const inp = document.querySelector(`[data-reply-in="${b.dataset.aid}"]`);
     try { await api('/api/crm/company-ask', { companyId: b.dataset.cid, askId: b.dataset.aid, reply: inp.value }); toast('Ответ отправлен — виден в кабинете компании'); renderCompanies(); } catch (er) { toast(er.message); }
   });
   $$('#preqBox [data-pa]').forEach(b => b.onclick = async () => {
-    try { await api('/api/crm/partner-request/' + b.dataset.id, { action: b.dataset.pa }); toast(b.dataset.pa === 'approve' ? 'Карточка создана — проверьте и одобрите ниже' : 'Заявка удалена'); renderCompanies(); } catch (er) { toast(er.message); }
+    try {
+      const r = await api('/api/crm/partner-request/' + b.dataset.id, { action: b.dataset.pa });
+      if (b.dataset.pa === 'approve') {
+        if (r.access && r.access.ok) toast('Карточка создана; доступ в ЛК выслан на ' + r.access.email);
+        else if (r.access && r.access.error) toast('Карточка создана. ' + r.access.error);
+        else toast('Карточка создана — проверьте и одобрите ниже');
+      } else toast('Заявка удалена');
+      renderCompanies();
+    } catch (er) { toast(er.message); }
   });
   demoBox($('#demoBox'), renderCompanies);
   const flt = () => { const q = $('#cq').value.toLowerCase(), e = $('#cEsc').checked; $$('#main tr[data-id]').forEach(tr => { tr.hidden = (q && !tr.dataset.q.includes(q)) || (e && tr.dataset.esc !== '1'); }); };
   $('#cq').oninput = flt; $('#cEsc').onchange = flt;
   $$('#main tr[data-id]').forEach(tr => {
+    if ($('.cacc', tr)) $('.cacc', tr).onclick = async () => {
+      try { const r = await api('/api/crm/company-access', { companyId: tr.dataset.id }); if (r.ok) toast('Доступ выслан на ' + r.email); else toast(r.error || 'Не получилось'); } catch (er) { toast(er.message); }
+    };
     if ($('.cdel', tr)) $('.cdel', tr).onclick = async () => { if (!confirm('Удалить карточку «' + $('b', tr).textContent + '» из каталога?')) return; try { await api('/api/crm/company/' + tr.dataset.id, null, 'DELETE'); companiesCache = null; toast('Карточка удалена'); renderCompanies(); } catch (er) { toast(er.message); } };
     $('.cs', tr).onchange = async (e) => { try { await api('/api/crm/company/' + tr.dataset.id, { status: e.target.value }); toast('Статус обновлён'); } catch (er) { toast(er.message); } };
     $('.cr', tr).onchange = async (e) => { try { await api('/api/crm/company/' + tr.dataset.id, { rating: +e.target.value }); toast('Рейтинг сохранён'); } catch (er) { toast(er.message); } };

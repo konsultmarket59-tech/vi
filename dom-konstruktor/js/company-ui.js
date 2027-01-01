@@ -8,14 +8,22 @@ const rub = (v) => Math.round(+v || 0).toLocaleString('ru-RU') + ' ₽';
 const dt = (s) => s ? new Date(s).toLocaleDateString('ru-RU') : '';
 const tok = () => { try { return localStorage.getItem('dk-token') || ''; } catch (e) { return ''; } };
 
-async function render(openId) {
+async function render(openId, cid) {
   await (DK.Market.ready || Promise.resolve());
   const box = $('#compBody'), u = DK.Market.user();
-  if (u && u.staffRole) {
-    box.innerHTML = `<div class="card" style="max-width:680px"><b>Кабинет строительной компании</b><p class="muted">Вы вошли как сотрудник (${esc(u.staffRole)}). Здесь компания видит запросы на расчёт по эскизам, профиль с городами и банками, форму расчёта. Данные компаний и заявки на подключение редактируются в CRM: «Компании и архитекторы».</p><div class="row"><a class="btn primary" href="/crm.html">Открыть CRM</a><a class="btn" href="/#builders">Страница «Подрядчики»</a></div></div>`;
+  if (u && u.staffRole && !cid) {
+    let list = [];
+    try { list = (await DK.Market.api('/api/company/me')).list || []; } catch (e) { /* список недоступен */ }
+    box.innerHTML = `<div class="card" style="max-width:720px"><b>Кабинет строительной компании — просмотр для сотрудника</b>
+      <p class="muted">Вы вошли как сотрудник (${esc(u.staffRole)}). Выберите компанию — кабинет откроется так, как его видит компания: профиль с реквизитами, карточки возможностей, обращения к менеджеру, лента для партнёров, запросы на расчёт.</p>
+      <div class="row" style="flex-wrap:wrap"><select id="pvCo" style="max-width:360px">${list.map(c => `<option value="${esc(c.id)}">${esc(c.name)} — ${esc(c.city || '')} (${{ pending: 'на проверке', approved: 'одобрена', rejected: 'отклонена' }[c.status] || c.status})</option>`).join('')}</select>
+      <button class="btn primary" id="pvGo" ${list.length ? '' : 'disabled'}>Открыть кабинет</button><a class="btn" href="/crm.html">CRM</a></div>
+      ${list.length ? '' : '<p class="muted" style="margin:8px 0 0">Компаний пока нет — появятся после регистрации или заявок на подключение.</p>'}</div>`;
+    if (list.length) $('#pvGo').onclick = () => render(null, $('#pvCo').value);
     return;
   }
-  if (!u || u.role !== 'company') {
+  const staffView = !!(u && u.staffRole);
+  if (!u || (u.role !== 'company' && !staffView)) {
     box.innerHTML = `<div class="card" style="max-width:640px"><p>Кабинет для строительных компаний: запросы на расчёт по готовым эскизным проектам, техзадание и единая форма расчёта. Регистрация бесплатная, платите только за горячий лид — 2 % от стоимости домовладения.</p>
       <div class="row"><button class="btn primary" id="cLogin">Войти</button><button class="btn" id="cReg">Зарегистрировать компанию</button></div></div>`;
     $('#cLogin').onclick = () => DK.Market.openCabinet('company');
@@ -23,11 +31,11 @@ async function render(openId) {
     return;
   }
   let d;
-  try { d = await DK.Market.api('/api/company/me'); } catch (e) { box.innerHTML = `<p class="err-t">${esc(e.message)}</p>`; return; }
+  try { d = await DK.Market.api('/api/company/me' + (cid ? '?id=' + encodeURIComponent(cid) : '')); } catch (e) { box.innerHTML = `<p class="err-t">${esc(e.message)}</p>`; return; }
   const c = d.company;
   if (!c) { box.innerHTML = '<p>Карточка компании не найдена — напишите нам.</p>'; return; }
   const st = { pending: 'на проверке — запросы начнут приходить после одобрения', approved: 'проверена — запросы приходят на почту и сюда', rejected: 'отклонена — свяжитесь с нами' }[c.status];
-  box.innerHTML = `<div class="card"><b>${esc(c.name)}</b>${c.city ? ' · ' + esc(c.city) : ''} · статус: ${esc(st)}<div class="muted">Цена лида: холодный — ${d.grid.cold} %, тёплый — ${d.grid.warm} %, горячий (${Object.values(d.qual).join(', ').toLowerCase()}) — ${d.grid.hot} % от стоимости домовладения.</div></div>
+  box.innerHTML = `<div class="card">${staffView ? '<span class="badge" title="Кабинет открыт сотрудником для просмотра">просмотр сотрудника</span> ' : ''}<b>${esc(c.name)}</b>${c.city ? ' · ' + esc(c.city) : ''} · статус: ${esc(st)}<div class="muted">Цена лида: холодный — ${d.grid.cold} %, тёплый — ${d.grid.warm} %, горячий (${Object.values(d.qual).join(', ').toLowerCase()}) — ${d.grid.hot} % от стоимости домовладения.</div></div>
     <details class="card"><summary><b>Профиль: где строите, банки, эскроу</b> <span class="muted">— ${esc((c.cities || c.regions || []).join(', ') || 'города не указаны')}${(c.banks || []).length ? ' · банки: ' + esc(c.banks.join(', ')) : ''}${c.escrow ? ' · эскроу' : ''}</span></summary>
       <form id="cProf" class="q" style="margin-top:10px"><div class="row2" style="margin-top:6px"><label class="fld" style="flex:1">Название компании<input name="cname" value="${esc(c.name || '')}" maxlength="160"></label><label class="fld">ИНН<input name="inn" value="${esc(c.inn || '')}" maxlength="12" placeholder="10 или 12 цифр"></label></div>
       <div class="row2"><label class="fld">Телефон<input name="phone" value="${esc(c.phone || '')}" maxlength="40"></label><label class="fld">Сайт<input name="site" value="${esc(c.site || '')}" maxlength="200" placeholder="https://"></label></div>
@@ -55,7 +63,7 @@ async function render(openId) {
   $$('#capList [data-ask-send]').forEach(b => b.onclick = async () => {
     const card = b.closest('.card'), ta = card.querySelector('textarea'), res = card.querySelector('.askRes');
     res.textContent = 'Отправляю…';
-    try { await DK.Market.api('/api/company/ask', { kind: b.dataset.askSend, message: ta.value.trim() }); res.textContent = 'Принято — менеджер свяжется'; res.style.color = '#2FB35A'; ta.value = ''; card.querySelector('.askForm').hidden = true; paintAsks(); }
+    try { await DK.Market.api('/api/company/ask' + (cid ? '?id=' + encodeURIComponent(cid) : ''), { kind: b.dataset.askSend, message: ta.value.trim() }); res.textContent = 'Принято — менеджер свяжется'; res.style.color = '#2FB35A'; ta.value = ''; card.querySelector('.askForm').hidden = true; paintAsks(); }
     catch (er) { res.textContent = er.message; res.style.color = '#C0392B'; }
   });
   const paintAsks = () => {
@@ -74,7 +82,7 @@ async function render(openId) {
   $$('#compList [data-id]').forEach(el => el.onclick = () => openReq(el.dataset.id));
   $('#cProf').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target, cities = $$('[name=cw]:checked', f).map(i => i.value).concat(f.more.value.split(',').map(x => x.trim()).filter(Boolean));
-    try { await DK.Market.api('/api/company/me', { name: f.cname.value, inn: f.inn.value, phone: f.phone.value, site: f.site.value, about: f.about.value, cities, banks: $$('[name=bk]:checked', f).map(i => i.value), escrow: f.escrow.checked }); DK.toast('Профиль сохранён'); render(); } catch (er) { DK.toast(er.message); }
+    try { await DK.Market.api('/api/company/me' + (cid ? '?id=' + encodeURIComponent(cid) : ''), { name: f.cname.value, inn: f.inn.value, phone: f.phone.value, site: f.site.value, about: f.about.value, cities, banks: $$('[name=bk]:checked', f).map(i => i.value), escrow: f.escrow.checked }); DK.toast('Профиль сохранён'); render(); } catch (er) { DK.toast(er.message); }
   };
   if (openId) openReq(openId);
 }
