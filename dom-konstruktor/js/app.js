@@ -452,7 +452,7 @@ function setView(v) {
   const prevView = view;
   view = v;
   const key = v === 'plan' && siteOn ? 'site' : v;
-  document.body.className = 'v-' + key;
+  document.body.className = 'v-' + key + (EMBED0 === 'constructor' ? ' embed-ctor' : (EMBED0 ? ' embed' : ''));
   seg($('#views'), v, 'view');
   $$('#side [data-v]').forEach(g => { g.hidden = !g.dataset.v.split(' ').includes(key); });
   $('#c2d').hidden = key !== 'plan'; $('#cSite').hidden = key !== 'site'; $('#c3d').hidden = v === 'plan';

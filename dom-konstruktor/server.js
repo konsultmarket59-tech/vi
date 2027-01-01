@@ -21,7 +21,18 @@ const companiesFile = path.join(DATA, 'companies.json');
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 const CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://smartcaptcha.yandexcloud.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net https://*.bitrix24.ru https://*.bitrix24.com https://cdn.bitrix24.ru https://cdn.bitrix24.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com; frame-src https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com";
 /* iframe-встраивание на сайтах партнёров: домены из CRM → Интеграции → «Домены для виджетов» */
-const frameAncestors = () => { const d = String(formSettings().embedDomains || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(x)); return d.length ? "frame-ancestors 'self' https://" + Array.from(new Set(d)).join(' https://') : "frame-ancestors 'self'"; };
+const frameAncestors = () => {
+  const raw = String(formSettings().embedDomains || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const hosts = [], local = [];
+  for (const x of raw) {
+    if (!/^([a-z0-9][a-z0-9.-]*\.[a-z]{2,}|localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(x)) continue;
+    (x === 'localhost' || x.startsWith('127.') || x.startsWith('localhost:') ? local : hosts).push(x);
+  }
+  const parts = ["'self'"];
+  if (hosts.length) parts.push('https://' + Array.from(new Set(hosts)).join(' https://'));
+  if (local.length) parts.push('http://' + Array.from(new Set(local)).join(' http://'));
+  return 'frame-ancestors ' + parts.join(' ');
+};
 const CSPv = () => CSP + '; ' + frameAncestors();
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const writeJSON = (f, v) => { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 1)); fs.renameSync(f + '.tmp', f); };

@@ -276,6 +276,9 @@ ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(
   function home(req) {
     const r = store.get('/'), S = store.site();
     let h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    // режим виджета (?embed=1 — просмотрщик/калькулятор; ?embed=constructor): класс на body сразу, без ожидания JS
+    const emb0 = new URL(req.url, 'http://x').searchParams.get('embed');
+    if (emb0) h = h.replace('<body class="v-plan">', `<body class="v-plan ${decodeURIComponent(emb0) === 'constructor' ? 'embed-ctor' : 'embed'}">`);
     if (r) {
       const t = esc(r.seoTitle || r.title), d = esc(r.desc);
       h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${t}</title>`).replace(/(<meta name="description" content=")[^"]*(")/, `$1${d}$2`)
