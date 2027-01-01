@@ -238,6 +238,18 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/lead' && req.method === 'POST') return lead(req, res);
     if (url.pathname === '/api/register' && req.method === 'POST') return register(req, res);
+    if (url.pathname === '/api/bx/hook' && req.method === 'POST') {
+      const t = String(req.headers['x-bx-token'] || '');
+      const need = process.env.BX_HOOK_TOKEN || ADMIN_KEY;
+      if (!need || t !== need) return send(res, 403, { ok: false, error: 'Неверный ключ' }), true;
+      let d; try { d = await body(req, 50e3); } catch (e) { return send(res, 400, { ok: false }), true; }
+      const leadId = str(d.leadId || d.ID, 20), text = str(d.text || d.message || d.COMMENT, 3000);
+      if (!leadId || !text) return send(res, 400, { ok: false, error: 'Нужны leadId и text' }), true;
+      const cs = readJSON(companiesFile, []); let hit = false;
+      for (const c of cs) { const a = (c.asks || []).find(x => String(x.bxId) === String(leadId)); if (a) { a.replies = (a.replies || []).concat({ from: 'manager', text, at: new Date().toISOString() }); hit = true; } }
+      if (hit) writeJSON(companiesFile, cs);
+      return send(res, 200, { ok: true, found: hit }), true;
+    }
     if (url.pathname === '/api/partners-mode' && req.method === 'GET') return send(res, 200, { mode: formSettings().partnersMode === 'invite' ? 'invite' : 'catalog' });
     if (url.pathname === '/api/partner-request' && req.method === 'POST') {
       if (limited(req)) return send(res, 429, { ok: false, error: 'Слишком много запросов, попробуйте позже' });

@@ -130,9 +130,28 @@ module.exports = function crm(ctx) {
         }
         if (p === '/api/company/me' && M === 'POST') {
           const d = await body(req, 50e3), cs = companies(), c = cs.find(x => x.id === u.companyId); if (!c) return send(res, 404, { ok: false }), true;
-          Object.assign(c, profile(d)); if (d.phone != null) c.phone = str(d.phone, 40); if (d.site != null) c.site = str(d.site, 200); if (d.about != null) c.about = str(d.about, 2000);
+          Object.assign(c, profile(d));
+          if (d.name != null) c.name = str(d.name, 160);
+          if (d.inn != null) { if (d.inn && !/^\d{10}(\d{2})?$/.test(String(d.inn))) return send(res, 400, { ok: false, error: 'ИНН — 10 или 12 цифр' }), true; c.inn = str(d.inn, 12); }
+          if (d.phone != null) c.phone = str(d.phone, 40); if (d.site != null) c.site = str(d.site, 200); if (d.tg != null) c.tg = str(d.tg, 60); if (d.about != null) c.about = str(d.about, 2000);
           if (!c.cities.length) return send(res, 400, { ok: false, error: 'Укажите хотя бы один город' }), true;
           writeJSON(COMP, cs); return json(res, c), true;
+        }
+        if (p === '/api/company/ask' && M === 'POST') {
+          const d = await body(req, 50e3);
+          const kind = ['widget', 'viewer', 'calc', 'sketch'].includes(d.kind) ? d.kind : 'widget';
+          if (!comp) return send(res, 404, { ok: false }), true;
+          const ask = { id: 'a' + Date.now().toString(36), at: now(), kind, message: str(d.message, 2000), replies: [], bxId: null };
+          const K = { widget: 'Виджет конструктора', viewer: '3D-просмотрщик планировок', calc: 'Калькулятор ипотеки', sketch: 'Эскизные проекты под бренд' };
+          const res2 = await integrations.notify('ask', { kind, title: K[kind], name: comp.name, phone: comp.phone, email: comp.email || '', city: comp.city, comment: ask.message });
+          if (res2 && res2.bitrix24 && res2.bitrix24.ok && res2.bitrix24.id) ask.bxId = res2.bitrix24.id;
+          const cs2 = companies(), c2 = cs2.find(x => x.id === comp.id); c2.asks = (c2.asks || []).concat(ask); writeJSON(COMP, cs2);
+          return json(res, { ok: true, ask }), true;
+        }
+        if (p === '/api/company/blog' && M === 'GET') {
+          const items = (cms.all() || []).filter(r => r.kind === 'post' && r.lk && r.status === 'published').slice(0, 30)
+            .map(r => ({ title: r.title, date: r.date || String(r.updatedAt || '').slice(0, 10), lead: r.lead || '', cover: r.cover || '', blocks: (r.blocks || []).filter(b => ['text', 'video', 'image', 'quote'].includes(b.t)).slice(0, 12) }));
+          return json(res, { ok: true, items }), true;
         }
         const l = parts[2] === 'lead' && parts[3] ? readJSON(leadFile(parts[3]) || '', null) : null;
         if (!l || !comp || !(l.rfq || []).some(r => r.companies.includes(comp.id))) return send(res, 404, { ok: false }), true;
@@ -398,6 +417,22 @@ module.exports = function crm(ctx) {
         const keep = us.filter(x => !(x.demo && x.id === c.id));
         if (ch || keep.length !== us.length) writeJSON(USERS, keep);
         return json(res, { ok: true }), true;
+      }
+      if (p === '/api/crm/company-asks' && M === 'GET') {
+        const out = [];
+        for (const c of companies()) for (const a of (c.asks || [])) out.push({ companyId: c.id, company: c.name, city: c.city, phone: c.phone, ask: a });
+        return send(res, 200, out.sort((x, y) => String(y.ask.at).localeCompare(String(x.ask.at))).slice(0, 100)), true;
+      }
+      if (p === '/api/crm/company-ask' && M === 'POST') {
+        const d = await body(req, 20e3), cs = companies(), c = cs.find(x => x.id === str(d.companyId, 40));
+        const a = c && (c.asks || []).find(x => x.id === str(d.askId, 40));
+        if (!c || !a) return send(res, 404, { ok: false }), true;
+        const text = str(d.reply, 2000); if (!text) return send(res, 400, { ok: false, error: 'Пустой ответ' }), true;
+        a.replies = (a.replies || []).concat({ from: 'manager', text, at: now() });
+        writeJSON(COMP, cs);
+        if (a.bxId) await integrations.bxComment(a.bxId, 'Ответ платформы «Да, дому 3D»: ' + text);
+        integrations.notify('askreply', { name: c.name, phone: c.phone, comment: text });
+        return send(res, 200, { ok: true }), true;
       }
       if (p === '/api/crm/partner-requests' && M === 'GET') return send(res, 200, readJSON(path.join(DATA, 'partner-requests.json'), [])), true;
       if (p.startsWith('/api/crm/partner-request/') && M === 'POST') {

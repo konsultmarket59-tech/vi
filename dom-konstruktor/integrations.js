@@ -40,6 +40,12 @@ module.exports = function integrations(ctx) {
     const url = PUBLIC_URL || '';
     if (event === 'lead') return `🏠 Заявка ${d.id}\n${d.name}, ${d.phone}${d.time ? ' (' + d.time + ')' : ''}\n${d.city || ''}\n${(d.brief || []).join('\n')}${d.comment ? '\nПожелания: ' + d.comment : ''}${url ? '\n' + url + '/crm.html#' + d.id : ''}`;
     if (event === 'register') return `📝 Регистрация исполнителя\n${d.name} (${d.city}), ${d.phone}${d.email ? ', ' + d.email : ''}${d.inn ? '\nИНН ' + d.inn : ''}`;
+    if (event === 'ask') return `💬 Обращение к менеджеру: ${d.title || d.kind || ''}
+${d.name}${d.city ? ' (' + d.city + ')' : ''}, ${d.phone}${d.email ? ', ' + d.email : ''}
+${d.comment || ''}`;
+    if (event === 'askreply') return `↩️ Ответ менеджера для «${d.name}»
+${d.comment || ''}
+Откройте кабинет компании: ${(PUBLIC_URL || '')}/#company`;
     if (event === 'partner') return `🤝 Заявка на подключение к каталогу\n${d.name} (${d.city}), ${d.phone}${d.email ? ', ' + d.email : ''}\n${d.comment || ''}`;
     if (event === 'arch') return `🎓 Заявка архитектора\n${d.name}, ${d.email}, ${d.phone}\n${d.comment || ''}`;
     if (event === 'request') return `📦 Запрос проекта «${d.title}»\n${d.name}, ${d.phone}${d.comment ? '\n' + d.comment : ''}${d.price ? '\nЦена: ' + d.price + ' ₽' : ''}${url ? '\n' + url : ''}`;
@@ -86,7 +92,7 @@ module.exports = function integrations(ctx) {
       if (d.phone) fields.PHONE = [{ VALUE: d.phone, VALUE_TYPE: 'WORK' }];
       if (d.email) fields.EMAIL = [{ VALUE: d.email, VALUE_TYPE: 'WORK' }];
       const r = await postJSON(new URL(base).host, new URL(base).pathname + 'crm.lead.add.json', { fields });
-      try { const j = JSON.parse(r.body); return j.result ? { ok: true } : { ok: false, detail: (j.error_description || r.body).slice(0, 200) }; }
+      try { const j = JSON.parse(r.body); return j.result ? { ok: true, id: j.result } : { ok: false, detail: (j.error_description || r.body).slice(0, 200) }; }
       catch (e) { return { ok: false, detail: 'HTTP ' + r.status + ' ' + (r.error || '') }; }
     },
     async webhook(s, event, d) {
@@ -96,15 +102,25 @@ module.exports = function integrations(ctx) {
     },
   };
 
-  /* отправить событие во все включённые сервисы; не блокирует ответ форме */
+  /* отправить событие во все включённые сервисы; не блокирует ответ форме; возвращает результаты */
   async function notify(event, d) {
-    const cfg = get();
+    const cfg = get(), out = {};
     for (const name of Object.keys(adapters)) {
       const s = cfg[name] || {};
       if (!s.enabled || (s.on && s.on[event] === false)) continue;
-      try { const r = await adapters[name](s, event, d); log({ event, service: name, ok: !!r.ok, detail: r.detail || '' }); }
-      catch (e) { log({ event, service: name, ok: false, detail: String(e && e.message || e) }); }
+      try { const r = await adapters[name](s, event, d); out[name] = r; log({ event, service: name, ok: !!(r && r.ok), detail: (r && r.detail) || '' }); }
+      catch (e) { out[name] = { ok: false, detail: String(e && e.message || e) }; log({ event, service: name, ok: false, detail: String(e && e.message || e) }); }
     }
+    return out;
+  }
+  /* комментарий менеджера к лиду в Bitrix24 (виден в треде кабинета компании) */
+  async function bxComment(leadId, text) {
+    const s = get().bitrix24 || {};
+    if (!s.enabled || !s.domain || !s.token) return { ok: false, detail: 'Bitrix24 не подключён' };
+    const base = `https://${s.domain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/rest/${s.userId}/${s.token}/`;
+    const r = await postJSON(new URL(base).host, new URL(base).pathname + 'crm.timeline.comment.add.json', { fields: { ENTITY_ID: +leadId, ENTITY_TYPE: 'lead', COMMENT: text } });
+    try { const j = JSON.parse(r.body); return j.result ? { ok: true } : { ok: false, detail: (j.error_description || r.body).slice(0, 160) }; }
+    catch (e) { return { ok: false, detail: 'HTTP ' + r.status }; }
   }
 
   /* проверка подключения из CRM */
@@ -118,5 +134,5 @@ module.exports = function integrations(ctx) {
     catch (e) { return { ok: false, detail: String(e && e.message || e) }; }
   }
 
-  return { get, set, notify, test, FILE };
+  return { get, set, notify, test, bxComment, FILE };
 };

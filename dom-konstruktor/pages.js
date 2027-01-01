@@ -162,7 +162,7 @@ ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVeri
   const metrika = (S) => /^\d{5,12}$/.test(String(S.metrika || '')) ? `<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(${S.metrika},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>` : '';
 
   const list = (kind) => store.all().filter(r => r.kind === kind && pub(r));
-  const posts = () => list('post').sort((a, c) => String(c.date || '').localeCompare(String(a.date || '')));
+  const posts = () => list('post').filter(r => !r.lk).sort((a, c) => String(c.date || '').localeCompare(String(a.date || '')));
   /* hero: градиент белый → soft поверх сетки с узлами */
   const HERO_NODES = [[2, 1, 'cyan'], [9, 1, 'blue'], [5, 2, 'navy'], [1, 3, 'orange'], [12, 2, 'coral'], [16, 1, 'cool-gray'], [18, 3, 'cyan']];
   const hero = (items, title, lead) => `<section class="hero"><div class="grid-bg">${nodes(HERO_NODES)}</div><div class="wrap">${crumbHtml(items)}<h1>${esc(title)}</h1>${lead ? `<p class="sub">${esc(lead)}</p>` : ''}</div></section>`;
@@ -193,6 +193,7 @@ ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVeri
       return page(req, r, { cur: 'uslugi', draft, ld: [crumbs(b, items), { '@type': 'Service', name: r.name || r.title, description: r.desc, provider: { '@id': b + '/#org' }, areaServed: { '@type': 'Country', name: 'Россия' }, offers: r.price ? { '@type': 'Offer', description: r.price } : undefined }],
         body: `<article class="article">${head(items, r)}${r.price ? `<p class="price-line">${ic('calculator', 16)}Стоимость: <b>${esc(r.price)}</b></p>` : ''}${blocksHtml(r)}</article>${ctaOf(r)}` });
     }
+    if (r.kind === 'post' && r.lk) return false; // только в кабинете партнёра
     if (r.kind === 'post') {
       const items = [['Главная', '/'], ['Блог', '/blog/'], [r.title, r.path]], others = posts().filter(q => q.path !== r.path).slice(0, 3);
       return page(req, r, { cur: 'blog', draft, ld: [crumbs(b, items), { '@type': 'BlogPosting', headline: r.title, description: r.desc, image: r.cover ? (/^https?:/.test(r.cover) ? r.cover : b + r.cover) : undefined, datePublished: r.date, dateModified: day(r), inLanguage: 'ru-RU', wordCount: words(r), keywords: r.keywords || undefined, mainEntityOfPage: b + r.path, author: { '@type': 'Organization', name: `Редакция ${BRAND}`, url: b + '/o-nas/' }, publisher: { '@id': b + '/#org' } }],
@@ -300,7 +301,7 @@ ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(
     const b = base(req), u = (loc, d, pr) => `<url><loc>${b}${loc}</loc><lastmod>${d}</lastmod><priority>${pr}</priority></url>`;
     const pr = { home: '1.0', list: '0.9', service: '0.9', post: '0.8', page: '0.6' };
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` +
-      store.all().filter(r => pub(r) && !r.noindex).map(r => u(r.path, r.kind === 'post' && !r.edited ? r.date : day(r), r.path === '/politika/' ? '0.3' : pr[r.kind] || '0.6')).join('') +
+      store.all().filter(r => pub(r) && !r.noindex && !r.lk).map(r => u(r.path, r.kind === 'post' && !r.edited ? r.date : day(r), r.path === '/politika/' ? '0.3' : pr[r.kind] || '0.6')).join('') +
       projects().filter(x => !projSeo(x).noindex).map(x => u('/proekty/' + x.id + '/', String(x.updatedAt || x.at).slice(0, 10), x.boost ? '0.8' : '0.7')).join('') + `</urlset>`;
   }
   const robots = (req) => `# Поисковым системам — можно, ИИ-скрейперам — нельзя (настройка владельца сайта)\nUser-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin.html\nDisallow: /crm.html\nDisallow: /data/\n\n` +

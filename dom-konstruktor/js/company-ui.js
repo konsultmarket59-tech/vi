@@ -29,17 +29,52 @@ async function render(openId) {
   const st = { pending: 'на проверке — запросы начнут приходить после одобрения', approved: 'проверена — запросы приходят на почту и сюда', rejected: 'отклонена — свяжитесь с нами' }[c.status];
   box.innerHTML = `<div class="card"><b>${esc(c.name)}</b>${c.city ? ' · ' + esc(c.city) : ''} · статус: ${esc(st)}<div class="muted">Цена лида: холодный — ${d.grid.cold} %, тёплый — ${d.grid.warm} %, горячий (${Object.values(d.qual).join(', ').toLowerCase()}) — ${d.grid.hot} % от стоимости домовладения.</div></div>
     <details class="card"><summary><b>Профиль: где строите, банки, эскроу</b> <span class="muted">— ${esc((c.cities || c.regions || []).join(', ') || 'города не указаны')}${(c.banks || []).length ? ' · банки: ' + esc(c.banks.join(', ')) : ''}${c.escrow ? ' · эскроу' : ''}</span></summary>
-      <form id="cProf" class="q" style="margin-top:10px"><div class="fld">Города и районы, где строите<div class="chips">${Array.from(new Set(DK.CITIES.concat(c.cities || []))).map(x => `<label><input type="checkbox" name="cw" value="${esc(x)}"${(c.cities || []).includes(x) ? ' checked' : ''}>${esc(x)}</label>`).join('')}</div><input name="more" placeholder="Ещё города через запятую"></div>
+      <form id="cProf" class="q" style="margin-top:10px"><div class="row2" style="margin-top:6px"><label class="fld" style="flex:1">Название компании<input name="cname" value="${esc(c.name || '')}" maxlength="160"></label><label class="fld">ИНН<input name="inn" value="${esc(c.inn || '')}" maxlength="12" placeholder="10 или 12 цифр"></label></div>
+      <div class="row2"><label class="fld">Телефон<input name="phone" value="${esc(c.phone || '')}" maxlength="40"></label><label class="fld">Сайт<input name="site" value="${esc(c.site || '')}" maxlength="200" placeholder="https://"></label></div>
+      <label class="fld">О компании<textarea name="about" rows="2" maxlength="2000">${esc(c.about || '')}</textarea></label>
+      <div class="fld">Города и районы, где строите<div class="chips">${Array.from(new Set(DK.CITIES.concat(c.cities || []))).map(x => `<label><input type="checkbox" name="cw" value="${esc(x)}"${(c.cities || []).includes(x) ? ' checked' : ''}>${esc(x)}</label>`).join('')}</div><input name="more" placeholder="Ещё города через запятую"></div>
       <div class="fld">Аккредитация в банках<div class="chips">${DK.BANKS.map(b => `<label><input type="checkbox" name="bk" value="${esc(b)}"${(c.banks || []).includes(b) ? ' checked' : ''}>${esc(b)}</label>`).join('')}</div></div>
       <label class="chk"><input type="checkbox" name="escrow"${c.escrow ? ' checked' : ''}>Готовы строить по эскроу-счёту</label>
       <div><button class="btn primary">Сохранить профиль</button></div></form></details>
+    <h2>Возможности для партнёров</h2>
+    <div id="capList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:8px">
+      ${[
+        { k: 'widget', t: 'Виджет конструктора на ваш сайт', d: 'Кнопка «Спроектируй дом с нами» ведёт в конструктор с вашей меткой — заявки и проекты клиентов попадают вам.' },
+        { k: 'viewer', t: '3D-просмотрщик планировок', d: 'Публикуем ваши проекты с прогулкой по дому — виджет встраивается на ваш сайт, как раньше делали для застройщиков.' },
+        { k: 'calc', t: 'Калькулятор ипотеки', d: 'Готовый расчёт платежа на вашем сайте с кнопкой «Получить одобрение» — заявка приходит вам.' },
+        { k: 'sketch', t: 'Эскизные проекты под ваш бренд', d: 'Разработаем пакет эскизов домов для вашего сайта и каталога: планировки, 3D, эскизный проект PDF.' },
+      ].map(x => `<div class="card" style="margin:0"><b>${esc(x.t)}</b><p class="muted" style="margin:8px 0 12px">${esc(x.d)}</p><button class="btn sm" data-ask="${x.k}">Обратиться к менеджеру</button><div class="askForm" hidden style="margin-top:10px"><textarea rows="2" placeholder="Вопрос или пожелание (необязательно)"></textarea><div class="row" style="margin-top:8px"><button class="btn sm primary" data-ask-send="${x.k}">Отправить</button><span class="muted askRes" style="font-size:12.5px"></span></div></div></div>`).join('')}
+    </div>
+    <div id="askThread"></div>
+    <h2>Полезное для партнёров</h2><div id="compBlog"><p class="muted">Загружаем…</p></div>
     <h2>Запросы на расчёт</h2><div id="compList">${d.requests.length ? d.requests.map(r => `<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;cursor:pointer" data-id="${esc(r.id)}">
       <b>№ ${esc(r.id)}</b><span>${dt(r.at)}</span><span>${esc(r.city)}</span><span>${r.area ? Math.round(r.area) + ' м²' : ''}</span><span>${esc((DK.MATS && DK.MATS[r.material]) || ({ any: 'материал не важен' })[r.material] || r.material || '')}</span>
       <span style="flex:1"></span>${r.deal ? '<span class="badge ok">вас выбрали для сделки</span>' : ''}${r.myBid ? `<span class="badge">ваш расчёт ${rub(r.myBid.total)}</span>` : '<span class="badge warn">ждёт расчёта</span>'}</div>`).join('') : '<p class="muted">Запросов пока нет.</p>'}</div><div id="compReq"></div>`;
+    const KINDS = { widget: 'Виджет конструктора', viewer: '3D-просмотрщик', calc: 'Калькулятор ипотеки', sketch: 'Эскизные проекты' };
+  $$('#capList [data-ask]').forEach(b => b.onclick = () => { const f = b.parentNode.querySelector('.askForm'); f.hidden = !f.hidden; });
+  $$('#capList [data-ask-send]').forEach(b => b.onclick = async () => {
+    const card = b.closest('.card'), ta = card.querySelector('textarea'), res = card.querySelector('.askRes');
+    res.textContent = 'Отправляю…';
+    try { await DK.Market.api('/api/company/ask', { kind: b.dataset.askSend, message: ta.value.trim() }); res.textContent = 'Принято — менеджер свяжется'; res.style.color = '#2FB35A'; ta.value = ''; card.querySelector('.askForm').hidden = true; paintAsks(); }
+    catch (er) { res.textContent = er.message; res.style.color = '#C0392B'; }
+  });
+  const paintAsks = () => {
+    const asks = (d.company.asks || []).slice().reverse();
+    $('#askThread').innerHTML = asks.length ? `<details class="card" style="margin:0 0 14px"><summary><b>Ваши обращения к менеджеру — ${asks.length}</b> <span class="muted">ответ появится здесь</span></summary><div style="margin-top:10px">${asks.map(a => `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(KINDS[a.kind] || a.kind)}</b> <small class="muted">${dt(a.at)}${a.bxId ? ' · передано в CRM' : ''}</small><div class="muted">${esc(a.message || '—')}</div>${(a.replies || []).map(r => `<div style="margin-top:6px;padding:8px 10px;background:var(--ld-navy-50,#E7F4FD);border-radius:10px"><b>Менеджер:</b> ${esc(r.text)} <small class="muted">${dt(r.at)}</small></div>`).join('')}</div>`).join('')}</div></details>` : '';
+  };
+  paintAsks();
+  (async () => {
+    const bx = $('#compBlog');
+    try {
+      const r = await DK.Market.api('/api/company/blog');
+      const vid = (b) => { const u = String(b.url || ''); const m = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/.exec(u); return m ? `<iframe src="https://www.youtube.com/embed/${m[1]}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allowfullscreen loading="lazy"></iframe>` : (b.file ? `<video src="${esc(b.file)}" controls style="width:100%;border-radius:12px"></video>` : ''); };
+      bx.innerHTML = r.items.length ? r.items.map(it => `<details class="card" style="margin:0 0 10px"><summary><b>${esc(it.title)}</b> <small class="muted">${esc(it.date || '')}</small></summary><div style="margin-top:10px;display:grid;gap:10px">${it.lead ? `<p class="muted" style="margin:0">${esc(it.lead)}</p>` : ''}${it.blocks.map(b => b.t === 'video' ? vid(b) : b.t === 'image' ? (b.src ? `<img src="${esc(b.src)}" alt="${esc(b.alt || '')}" style="max-width:100%;border-radius:12px">` : '') : b.t === 'quote' ? `<blockquote style="margin:0;padding:8px 12px;border-left:3px solid #1099E5">${esc(b.text || '')}</blockquote>` : `<div>${b.html || ''}</div>`).join('')}</div></details>`).join('') : '<p class="muted">Материалы для партнёров появятся здесь — разборы, инструкции, видео.</p>';
+    } catch (e) { bx.innerHTML = '<p class="muted">Лента для партнёров скоро появится.</p>'; }
+  })();
   $$('#compList [data-id]').forEach(el => el.onclick = () => openReq(el.dataset.id));
   $('#cProf').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target, cities = $$('[name=cw]:checked', f).map(i => i.value).concat(f.more.value.split(',').map(x => x.trim()).filter(Boolean));
-    try { await DK.Market.api('/api/company/me', { cities, banks: $$('[name=bk]:checked', f).map(i => i.value), escrow: f.escrow.checked }); DK.toast('Профиль сохранён'); render(); } catch (er) { DK.toast(er.message); }
+    try { await DK.Market.api('/api/company/me', { name: f.cname.value, inn: f.inn.value, phone: f.phone.value, site: f.site.value, about: f.about.value, cities, banks: $$('[name=bk]:checked', f).map(i => i.value), escrow: f.escrow.checked }); DK.toast('Профиль сохранён'); render(); } catch (er) { DK.toast(er.message); }
   };
   if (openId) openReq(openId);
 }

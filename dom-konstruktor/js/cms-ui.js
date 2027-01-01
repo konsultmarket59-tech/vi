@@ -87,7 +87,7 @@ async function renderList() {
     const q = filter.q.toLowerCase();
     $('#cmsT').innerHTML = list.filter(r => (!filter.kind || r.kind === filter.kind || (filter.kind === 'list' && r.kind === 'home')) && (!q || (r.title + ' ' + r.name + ' ' + r.path).toLowerCase().includes(q)))
       .sort((a, b) => ['home', 'list', 'page', 'service', 'post'].indexOf(a.kind) - ['home', 'list', 'page', 'service', 'post'].indexOf(b.kind) || String(b.date || b.updatedAt || '').localeCompare(String(a.date || a.updatedAt || '')))
-      .map(r => `<tr class="click" data-p="${esc(r.path)}"><td><b>${esc(r.name || r.title)}</b>${r.kind === 'post' && r.date ? `<br><small class="muted">${esc(r.date)}</small>` : ''}</td><td><small>${esc(r.path)}</small></td><td>${KIND[r.kind]}${r.custom ? '' : ' <small class="muted">исходная</small>'}</td>
+      .map(r => `<tr class="click" data-p="${esc(r.path)}"><td><b>${esc(r.name || r.title)}</b>${r.kind === 'post' && r.date ? `<br><small class="muted">${esc(r.date)}</small>` : ''}</td><td><small>${esc(r.path)}</small></td><td>${KIND[r.kind]}${r.lk ? ' <span class="badge" title="Только в кабинете партнёра">ЛК</span>' : ''}${r.custom ? '' : ' <small class="muted">исходная</small>'}</td>
         <td><span class="badge ${r.status === 'published' ? 'approved' : 'pending'}">${r.status === 'published' ? 'опубликовано' : 'черновик'}</span>${r.edited && !r.custom ? ' <small class="muted">изменено</small>' : ''}</td><td class="num">${scoreBadge(seo(r).score)}</td><td><small>${r.updatedAt ? dt(r.updatedAt) + (r.by ? ' · ' + esc(r.by) : '') : '—'}</small></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ничего не найдено</td></tr>';
     $$('#cmsT tr').forEach(tr => tr.onclick = () => edit(tr.dataset.p));
   };
@@ -107,7 +107,7 @@ function create(kind) {
     service: { title: 'Новая услуга', name: '', lead: '', price: 'По договорённости', blocks: [{ t: 'text', html: '<h2>Что входит</h2><ul><li>Пункт</li></ul>' }, { t: 'steps', title: 'Как проходит работа', items: [{ title: 'Заявка', text: '' }, { title: 'Созвон', text: '' }] }, { t: 'faq', title: 'Частые вопросы', items: [{ q: '', a: '' }] }] },
   }[kind];
   const pre = { post: '/blog/', service: '/uslugi/', page: '/' }[kind];
-  cur = Object.assign({ kind, status: 'draft', seoTitle: '', desc: '', keywords: '', ogImage: '', noindex: false, inMenu: false, custom: true, isNew: true, path: pre + slugify(T.title) + '/' }, JSON.parse(JSON.stringify(T)));
+  cur = Object.assign({ kind, status: 'draft', seoTitle: '', desc: '', keywords: '', ogImage: '', noindex: false, inMenu: false, lk: false, custom: true, isNew: true, path: pre + slugify(T.title) + '/' }, JSON.parse(JSON.stringify(T)));
   curPath = cur.path; slugTouched = false; dirty = true; drawEditor();
 }
 async function edit(p) {
@@ -151,6 +151,7 @@ function drawEditor() {
     <label class="f">Ключевые фразы через запятую<input data-k="keywords" value="${esc(r.keywords || '')}" placeholder="дом из газобетона цена, тёплый контур"></label>
     ${imgField('ogImage', 'Картинка для соцсетей (Open Graph, 1200 × 630)', r.ogImage)}
     <label class="row"><input type="checkbox" data-k="noindex"${r.noindex ? ' checked' : ''}> Скрыть от поиска (noindex)</label>
+    ${r.kind === 'post' ? `<label class="row" title="Пост не попадёт в публичный блог — только в кабинет партнёра"><input type="checkbox" data-k="lk"${r.lk ? ' checked' : ''}> Только в кабинете партнёра (ЛК)</label>` : ''}
     ${r.custom && r.kind === 'page' ? `<label class="row"><input type="checkbox" data-k="inMenu"${r.inMenu ? ' checked' : ''}> Показать в подвале сайта</label>` : ''}
     <div class="snip" id="cSnip"></div></div>
     <div class="box"><h2 style="margin-top:0">Проверка <span id="cScore"></span></h2><ul class="seol" id="cSeo"></ul></div></aside></div>`;
