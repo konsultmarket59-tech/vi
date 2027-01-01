@@ -152,7 +152,7 @@ module.exports = function crm(ctx) {
           return json(res, { company: comp, requests: reqs, grid: settings().grid, qual: QUAL }), true;
         }
         if (p === '/api/company/me' && M === 'POST') {
-          const d = await body(req, 50e3), cs = companies(), c = cs.find(x => x.id === u.companyId); if (!c) return send(res, 404, { ok: false }), true;
+          const d = await body(req, 50e3), cs = companies(), c = cs.find(x => x.id === (u.role === 'company' ? u.companyId : qid)); if (!c) return send(res, 404, { ok: false }), true;
           Object.assign(c, profile(d));
           if (d.name != null) c.name = str(d.name, 160);
           if (d.inn != null) { if (d.inn && !/^\d{10}(\d{2})?$/.test(String(d.inn))) return send(res, 400, { ok: false, error: 'ИНН — 10 или 12 цифр' }), true; c.inn = str(d.inn, 12); }
