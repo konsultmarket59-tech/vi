@@ -12,7 +12,9 @@ function load() { try { return DK.migrate(JSON.parse(localStorage.getItem(KEY)) 
 const VIEW = (() => { const q = new URLSearchParams(location.search); return q.get('crm') ? { kind: 'crm', id: q.get('crm') } : q.get('crmp') ? { kind: 'crmp', id: q.get('crmp') } : q.get('company') ? { kind: 'company', id: q.get('company') } : null; })();
 function save() { if (VIEW) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* приватный режим */ } }
 const QS0 = new URLSearchParams(location.search);
-if (QS0.get('embed')) document.body.classList.add('embed');
+const EMBED0 = QS0.get('embed') || '';
+if (EMBED0 === 'constructor') document.body.classList.add('embed-ctor');
+else if (EMBED0) document.body.classList.add('embed');
 if (QS0.get('partner')) { try { sessionStorage.setItem('dk-partner', QS0.get('partner')); } catch (e) { /* приватный режим */ } }
 DK.partner = () => { try { return sessionStorage.getItem('dk-partner') || ''; } catch (e) { return ''; } };
 let P = load() || DK.starter();

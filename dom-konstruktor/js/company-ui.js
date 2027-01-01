@@ -90,12 +90,16 @@ async function render(openId, cid) {
         <div class="fld" style="margin-top:10px">Кнопка «Спроектируй дом с нами»:
           <textarea id="wBtn" rows="3" readonly style="width:100%;font-family:monospace;font-size:12px"></textarea>
           <button class="btn sm" data-copy="wBtn">Скопировать код</button></div>
+        <div class="fld" style="margin-top:10px">Полный конструктор на вашем сайте (с логотипом, без нашей шапки):
+          <textarea id="wCtor" rows="3" readonly style="width:100%;font-family:monospace;font-size:12px"></textarea>
+          <button class="btn sm" data-copy="wCtor">Скопировать код</button></div>
         <p class="muted" style="margin:10px 0 0;font-size:12.5px">Ваш домен нужно добавить в разрешённые (CRM → Интеграции → «Домены для виджетов»), иначе браузер заблокирует вставку фрейма.</p>`;
       const fill = () => {
         const pid = r.projects.length ? $('#wProj').value : 'ID_ПРОЕКТА';
         $('#wViewer').value = '<iframe src="' + base + '/?embed=1&partner=' + r.partner + '#view=' + pid + '" style="width:100%;aspect-ratio:4/3;border:0;border-radius:16px" loading="lazy" title="Планировка и 3D дома"></iframe>';
         $('#wCalc').value = '<iframe src="' + base + '/?embed=1&partner=' + r.partner + '#calc" style="width:100%;max-width:560px;height:660px;border:0" loading="lazy" title="Калькулятор ипотеки"></iframe>';
         $('#wBtn').value = '<a href="' + base + '/?partner=' + r.partner + '" target="_blank" style="display:inline-block;background:#1099E5;color:#fff;padding:14px 26px;border-radius:999px;font:600 16px system-ui,sans-serif;text-decoration:none">Спроектируй дом с нами — бесплатно</a>';
+        $('#wCtor').value = '<iframe src="' + base + '/?embed=constructor&partner=' + r.partner + '#project" style="width:100%;aspect-ratio:4/3;min-height:660px;border:0;border-radius:16px" loading="lazy" title="Конструктор дома"></iframe>';
       };
       fill();
       if (r.projects.length) $('#wProj').onchange = fill;

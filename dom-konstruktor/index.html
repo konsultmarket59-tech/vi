@@ -513,6 +513,12 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 </head>
 <body class="v-plan">
 <div id="app">
+  <div class="ctor-brand" id="ctorBrand">
+    <a href="/" target="_blank" rel="noopener" aria-label="Да, дому 3D — открыть сайт"><img src="brand/logo-horizontal.svg?v=9" alt="Да, дому 3D"></a>
+    <span class="sp"></span>
+    <span class="muted" style="font-size:12.5px">Бесплатный конструктор дома</span>
+    <a class="btn sm" href="/" target="_blank" rel="noopener">Открыть в полном окне</a>
+  </div>
   <header class="top">
     <div class="top-l"><a class="logo" href="/" aria-label="Да, дому 3D — на главную"><img class="logo-img" src="brand/logo-horizontal.svg?v=9" alt="Да, дому 3D"></a><a class="top-phone" id="topPhone" hidden></a></div>
     <nav class="main" aria-label="Разделы">
@@ -1216,6 +1222,11 @@ body{color:var(--vk-ink)}
 /* Логотип в заголовке «Возможности сервиса» — буквы ДОМУ 3D равны высоте заголовка */
 .can-t{font-size:clamp(28px,3vw,40px) !important;margin:0 0 18px !important;gap:18px !important;flex-wrap:wrap}
 .can-t img{height:1.75em !important;width:auto !important;display:block}
+.ctor-brand{display:none;align-items:center;gap:12px;padding:8px 16px;background:#fff;border-bottom:1px solid #E4E8EF;position:sticky;top:0;z-index:40}
+.ctor-brand img{height:26px;width:auto}
+.ctor-brand .sp{flex:1}
+body.embed-ctor .ctor-brand{display:flex}
+body.embed-ctor header.top,body.embed-ctor .site-foot,body.embed-ctor #workT,body.embed-ctor #daCard,body.embed-ctor #toast{display:none !important}
 .embed-cta{position:fixed;right:16px;bottom:16px;z-index:70;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 16px 38px rgba(16,24,40,.25);max-width:270px;display:grid;gap:2px}
 body.embed header.top,body.embed .site-foot,body.embed #side,body.embed #workT,body.embed #daCard,body.embed #catalogSec,body.embed .join,body.embed #toast{display:none !important}
 body.embed .work{grid-template-columns:1fr !important;height:calc(100vh - 8px);min-height:480px}
