@@ -379,7 +379,8 @@ async function demoBox(el, after) {
 async function renderCompanies() {
   history.replaceState(null, '', location.pathname);
   const list = companiesCache = await api('/api/crm/companies');
-  $('#main').innerHTML = `<h1>Компании и архитекторы</h1><div class="muted" style="margin-bottom:10px">Одобренные компании получают запросы на расчёт и видны в каталоге. После одобрения компании уходит письмо.</div><div id="demoBox"></div>
+  const preq = await api('/api/crm/partner-requests').catch(() => []);
+  $('#main').innerHTML = `<h1>Компании и архитекторы</h1><div class="muted" style="margin-bottom:10px">Одобренные компании получают запросы на расчёт и видны в каталоге. После одобрения компании уходит письмо.</div><div id="preqBox">${preq.length ? `<div class="box" style="margin-bottom:14px;border-color:#F49A38;background:#FFF8EF"><b>Заявки на подключение к каталогу — ${preq.length}</b><span class="muted"> с партнёрской страницы «Подрядчики»</span><table style="margin-top:10px;width:100%"><tbody>${preq.map(r => `<tr><td><b>${esc(r.name)}</b><br><small class="muted">${esc({ builder: 'Строительная компания', architect: 'Архитектор', bureau: 'Архитектурное бюро' }[r.type] || '')} · ${esc(r.city)} · ${dt(r.at)}</small></td><td>${esc(r.phone)}<br><small class="muted">${esc(r.email || '')}</small></td><td style="max-width:280px"><small>${esc(r.about || '')}</small></td><td style="white-space:nowrap"><button class="btn sm primary" data-pa="approve" data-id="${esc(r.id)}">В каталог</button> <button class="btn sm ghost" data-pa="delete" data-id="${esc(r.id)}">Удалить</button></td></tr>`).join('')}</tbody></table><div class="muted" style="margin-top:6px">«В каталог» — создаёт карточку «на проверке» в таблице ниже; проверьте данные и переведите в «Одобрена».</div></div>` : ''}</div><div id="demoBox"></div>
   <div class="row" style="margin-bottom:10px"><input id="cq" placeholder="Поиск: название, город, банк" style="max-width:320px"><label class="row"><input type="checkbox" id="cEsc"> только эскроу</label></div>
   <div class="box" style="padding:0;overflow:auto"><table><thead><tr><th>Компания</th><th>Города работы</th><th>Банки</th><th>Эскроу</th><th>Контакты</th><th>ИНН</th><th>Статус</th><th>Рейтинг</th><th></th></tr></thead><tbody>
   ${list.map(c => `<tr data-id="${c.id}" data-q="${esc([c.name, c.city].concat(c.cities || c.regions || [], c.banks || []).join(' ').toLowerCase())}" data-esc="${c.escrow ? 1 : 0}"><td><b>${esc(c.name)}</b>${c.demo ? ' <span class="badge">демо</span>' : ''}<br><small class="muted">${esc({ builder: 'Строительная компания', architect: 'Архитектор', bureau: 'Архитектурное бюро' }[c.type] || 'Строительная компания')} · ${dt(c.at)} · офис: ${esc(c.city)}</small></td>
@@ -390,6 +391,9 @@ async function renderCompanies() {
     <td><select class="cs">${['pending', 'approved', 'rejected'].map(s => `<option value="${s}"${c.status === s ? ' selected' : ''}>${{ pending: 'На проверке', approved: 'Одобрена', rejected: 'Отклонена' }[s]}</option>`).join('')}</select></td>
     <td><input class="cr" type="number" min="0" max="5" step="0.1" value="${c.rating || ''}" style="width:70px"></td>
     <td>${me.staffRole === 'admin' ? '<button class="btn sm ghost cdel">Удалить</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Компаний нет</td></tr>'}</tbody></table></div>`;
+  $$('#preqBox [data-pa]').forEach(b => b.onclick = async () => {
+    try { await api('/api/crm/partner-request/' + b.dataset.id, { action: b.dataset.pa }); toast(b.dataset.pa === 'approve' ? 'Карточка создана — проверьте и одобрите ниже' : 'Заявка удалена'); renderCompanies(); } catch (er) { toast(er.message); }
+  });
   demoBox($('#demoBox'), renderCompanies);
   const flt = () => { const q = $('#cq').value.toLowerCase(), e = $('#cEsc').checked; $$('#main tr[data-id]').forEach(tr => { tr.hidden = (q && !tr.dataset.q.includes(q)) || (e && tr.dataset.esc !== '1'); }); };
   $('#cq').oninput = flt; $('#cEsc').onchange = flt;
@@ -506,6 +510,11 @@ async function renderIntegrations() {
           <option value="normal" ${S.spamLevel !== 'enhanced' ? 'selected' : ''}>Стандартный (токен + ловушка + лимиты)</option>
           <option value="enhanced" ${S.spamLevel === 'enhanced' ? 'selected' : ''}>Усиленный (+ проверка «решите пример»)</option></select></label>
         <label class="fld">Часовой пояс в заявках<select data-set="tz" ${isAdmin ? '' : 'disabled'}>${TZS.map(t => `<option ${S.tz === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      </div>
+      <div class="row2">
+        <label class="fld">Страница «Подрядчики» на сайте<select data-set="partnersMode" ${isAdmin ? '' : 'disabled'}>
+          <option value="catalog" ${S.partnersMode !== 'invite' ? 'selected' : ''}>Каталог компаний (как сейчас)</option>
+          <option value="invite" ${S.partnersMode === 'invite' ? 'selected' : ''}>Набор партнёров: возможности сотрудничества + форма заявки</option></select></label>
       </div>
       <label class="fld">Текст ошибки при подозрении на бота<input data-set="spamText" value="${esc(S.spamText || '')}" ${isAdmin ? '' : 'disabled'}></label>
       <div class="row2">

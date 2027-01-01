@@ -212,7 +212,7 @@ function stat(req, res, url) {
 
 const mail = require('./mailer.js')(DATA);
 const integrations = require('./integrations.js')({ DATA, readJSON, writeJSON, mail, tg, TG_OWNER, ADMIN_EMAIL: process.env.CRM_ADMIN_EMAIL || '', PUBLIC_URL });
-const formSettings = () => Object.assign({ spamText: 'Похоже на автоматическую отправку', failText: 'Не получилось отправить, попробуйте позже', tz: 'Europe/Moscow', retentionDays: 0, spamLevel: 'normal' }, readJSON(path.join(DATA, 'form-settings.json'), {}));
+const formSettings = () => Object.assign({ spamText: 'Похоже на автоматическую отправку', failText: 'Не получилось отправить, попробуйте позже', tz: 'Europe/Moscow', retentionDays: 0, spamLevel: 'normal', partnersMode: 'catalog' }, readJSON(path.join(DATA, 'form-settings.json'), {}));
 const sanitizeChat = (code) => { const c = String(code || '').replace(/\s+javascript\s*:/gi, ''); if (/javascript:/i.test(c.replace(/[\s"']/g, ''))) return ''; const keep = []; const re = /<(script|iframe)\b[^>]*>([\s\S]*?<\/\1>)?/gi; let m; while ((m = re.exec(c)) && keep.length < 6) keep.push(m[0]); return keep.join('\n'); };
 const purgeOldLeads = () => { const n = +formSettings().retentionDays || 0; if (!n) return; const min = Date.now() - n * 864e5; for (const id of fs.readdirSync(LEADS)) { try { const st = fs.statSync(path.join(LEADS, id)); if (st.isDirectory() && st.mtimeMs < min) fs.rmSync(path.join(LEADS, id), { recursive: true, force: true }); } catch (e) { /* нет доступа */ } } };
 purgeOldLeads(); setInterval(purgeOldLeads, 6 * 3600e3).unref();
@@ -238,6 +238,19 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/lead' && req.method === 'POST') return lead(req, res);
     if (url.pathname === '/api/register' && req.method === 'POST') return register(req, res);
+    if (url.pathname === '/api/partners-mode' && req.method === 'GET') return send(res, 200, { mode: formSettings().partnersMode === 'invite' ? 'invite' : 'catalog' });
+    if (url.pathname === '/api/partner-request' && req.method === 'POST') {
+      if (limited(req)) return send(res, 429, { ok: false, error: 'Слишком много запросов, попробуйте позже' });
+      let d; try { d = await body(req, 100e3); } catch (e) { return send(res, 400, { ok: false, error: 'bad body' }); }
+      const gErr = await guard(req, d); if (gErr) return send(res, 400, { ok: false, error: gErr });
+      if (d.agree !== true) return send(res, 400, { ok: false, error: 'Нужно согласие на обработку персональных данных — отметьте галочку у политики' });
+      if (!str(d.name) || !str(d.city) || str(d.phone).replace(/\D/g, '').length < 10) return send(res, 400, { ok: false, error: 'Нужны название, город и телефон' });
+      const pf = path.join(DATA, 'partner-requests.json'), list = readJSON(pf, []);
+      const rec = { id: 'p' + Date.now().toString(36), at: new Date().toISOString(), status: 'new', name: str(d.name, 160), type: ['builder', 'architect', 'bureau'].includes(d.type) ? d.type : 'builder', city: str(d.city, 80), phone: str(d.phone, 40), email: str(d.email, 120), about: str(d.about, 2000) };
+      list.unshift(rec); writeJSON(pf, list.slice(0, 500));
+      integrations.notify('partner', { id: rec.id, name: rec.name, city: rec.city, phone: rec.phone, email: rec.email, comment: 'Тип: ' + rec.type + (rec.about ? '\n' + rec.about : '') });
+      return send(res, 200, { ok: true, id: rec.id });
+    }
     if (url.pathname === '/api/catalog' && req.method === 'GET') {
       return send(res, 200, readJSON(companiesFile, []).filter(c => c.status === 'approved').map(c => {
         const o = Object.assign({}, c); delete o.inn; delete o.tg; delete o.status; delete o.at; return o;

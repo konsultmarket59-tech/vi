@@ -11,6 +11,10 @@ const tok = () => { try { return localStorage.getItem('dk-token') || ''; } catch
 async function render(openId) {
   await (DK.Market.ready || Promise.resolve());
   const box = $('#compBody'), u = DK.Market.user();
+  if (u && u.staffRole) {
+    box.innerHTML = `<div class="card" style="max-width:680px"><b>Кабинет строительной компании</b><p class="muted">Вы вошли как сотрудник (${esc(u.staffRole)}). Здесь компания видит запросы на расчёт по эскизам, профиль с городами и банками, форму расчёта. Данные компаний и заявки на подключение редактируются в CRM: «Компании и архитекторы».</p><div class="row"><a class="btn primary" href="/crm.html">Открыть CRM</a><a class="btn" href="/#builders">Страница «Подрядчики»</a></div></div>`;
+    return;
+  }
   if (!u || u.role !== 'company') {
     box.innerHTML = `<div class="card" style="max-width:640px"><p>Кабинет для строительных компаний: запросы на расчёт по готовым эскизным проектам, техзадание и единая форма расчёта. Регистрация бесплатная, платите только за горячий лид — 2 % от стоимости домовладения.</p>
       <div class="row"><button class="btn primary" id="cLogin">Войти</button><button class="btn" id="cReg">Зарегистрировать компанию</button></div></div>`;

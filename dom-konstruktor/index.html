@@ -754,10 +754,41 @@ h1{text-transform:uppercase;letter-spacing:.01em}
   <main class="page" id="page-builders" hidden>
     <div class="wrap">
       <h1>Подрядчики</h1>
+      <div id="bcWrap">
       <p class="lead">Строительные компании, архитекторы и проектные бюро. Обращайтесь напрямую — бесплатно. Или оставьте заявку на подбор: соберём техзадание, получим расчёты от нескольких компаний, разберём цены и примеры работ и запишем на встречу в офис.</p>
       <div class="filters" data-for="builders"></div>
       <div class="grid" id="list-builders"></div>
       <div class="join"><div><b>Вы строите дома или проектируете?</b><p>Зарегистрируйтесь — получайте заявки с готовой планировкой, техзаданием и бюджетом в вашем городе. Архитекторам и бюро — профиль и портфолио.</p></div><button class="btn gold big" data-act="join">Добавить компанию или профиль</button></div>
+      </div>
+      <div id="biWrap" hidden>
+        <p class="lead" data-tx="part.pitch">Мы запускаем площадку постепенно: сначала конструктор, затем открытый каталог подрядчиков. Сейчас формируем стартовую базу строительных компаний, архитекторов и бюро — те, кто подключится первым, получит самые тёплые заявки.</p>
+        <div class="pro2" style="margin-top:26px">
+          <div>
+            <h3 style="font-size:20px;margin:0 0 14px">Возможности сотрудничества</h3>
+            <ul class="ab-list" id="partBenefits"></ul>
+          </div>
+          <div>
+            <h3 style="font-size:20px;margin:0 0 14px" data-tx="part.formT">Заявка на подключение к каталогу</h3>
+            <form id="partnerForm" class="q" data-guard novalidate>
+              <label class="fld">Название компании или бюро<input name="name" required maxlength="160"></label>
+              <div class="row2">
+                <label class="fld">Тип<select name="type"><option value="builder">Строительная компания</option><option value="architect">Архитектор</option><option value="bureau">Архитектурное бюро</option></select></label>
+                <label class="fld">Город<input name="city" required maxlength="80"></label>
+              </div>
+              <div class="row2">
+                <label class="fld">Телефон<input name="phone" type="tel" required placeholder="+7" maxlength="40"></label>
+                <label class="fld">Эл. почта<input name="email" type="email" maxlength="120"></label>
+              </div>
+              <label class="fld">О компании, опыт, объекты<textarea name="about" rows="3" maxlength="2000" placeholder="Что строите, с какого года, примеры объектов"></textarea></label>
+              <label class="hp" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off"></label>
+              <label class="chk"><input type="checkbox" name="agree" required><span>Даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a> и звонок менеджера, принимаю <a href="/politika/" target="_blank">политику обработки персональных данных</a></span></label>
+              <div class="nav" style="align-items:center"><button class="btn primary big" type="submit">Отправить заявку</button><span class="err-t" id="pfErr"></span></div>
+              <p class="muted" data-tx="part.formNote" style="margin:10px 0 0">Нажимая кнопку, вы даёте согласие на обработку персональных данных и звонок менеджера. Подключение бесплатное, проверка занимает 1–2 дня.</p>
+              <div class="box" id="pfOk" hidden style="margin-top:14px"><b>Заявка принята</b><p class="muted" data-tx="part.ok" style="margin:4px 0 0">Менеджер свяжется, проверит данные и подключит компанию к каталогу.</p></div>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 

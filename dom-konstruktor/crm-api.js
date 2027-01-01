@@ -176,7 +176,7 @@ module.exports = function crm(ctx) {
           if (k === 'chat') { if (inc.chat && typeof inc.chat === 'object') cur.chat.code = String(inc.chat.code || '').slice(0, 6000); continue; }
           const s = inc[k]; if (!s || typeof s !== 'object') continue;
           cur[k].enabled = !!s.enabled;
-          cur[k].on = Object.assign({ lead: true, register: true, request: true, arch: true }, s.on || {});
+          cur[k].on = Object.assign({ lead: true, register: true, request: true, arch: true, partner: true }, s.on || {});
           for (const f of Object.keys(cur[k])) {
             if (f === 'enabled' || f === 'on' || typeof cur[k][f] !== 'string') continue;
             const nv = String(s[f] == null ? '' : s[f]);
@@ -190,6 +190,7 @@ module.exports = function crm(ctx) {
           for (const f of ['spamText', 'failText', 'tz']) if (typeof d.settings[f] === 'string') S[f] = d.settings[f].slice(0, 300);
           S.retentionDays = Math.max(0, Math.min(3650, Math.round(+d.settings.retentionDays || 0)));
           S.spamLevel = d.settings.spamLevel === 'enhanced' ? 'enhanced' : 'normal';
+          S.partnersMode = d.settings.partnersMode === 'invite' ? 'invite' : 'catalog';
           writeJSON(path.join(DATA, 'form-settings.json'), S);
         }
         return send(res, 200, { ok: true }), true;
@@ -397,6 +398,18 @@ module.exports = function crm(ctx) {
         const keep = us.filter(x => !(x.demo && x.id === c.id));
         if (ch || keep.length !== us.length) writeJSON(USERS, keep);
         return json(res, { ok: true }), true;
+      }
+      if (p === '/api/crm/partner-requests' && M === 'GET') return send(res, 200, readJSON(path.join(DATA, 'partner-requests.json'), [])), true;
+      if (p.startsWith('/api/crm/partner-request/') && M === 'POST') {
+        const id = str(p.split('/').pop(), 40), d = await body(req, 10e3), f = path.join(DATA, 'partner-requests.json'), list = readJSON(f, []);
+        const it = list.find(x => x.id === id); if (!it) return send(res, 404, { ok: false }), true;
+        if (d.action === 'approve') {
+          const cl = readJSON(path.join(DATA, 'companies.json'), []);
+          cl.push({ id: 'c' + Date.now().toString(36), status: 'pending', at: new Date().toISOString(), type: it.type, name: it.name, city: it.city, regions: [it.city], materials: [], classes: [], rating: null, reviews: 0, phone: it.phone, email: it.email, about: it.about || '', site: '', tg: '', inn: '', priceFrom: null, since: null, escrow: false, banks: [], accounts: [] });
+          writeJSON(path.join(DATA, 'companies.json'), cl);
+        }
+        writeJSON(f, list.filter(x => x.id !== id));
+        return send(res, 200, { ok: true }), true;
       }
       if (p === '/api/crm/companies' && M === 'GET') {
         const accs = users().filter(x => x.role === 'company');

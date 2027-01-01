@@ -408,7 +408,7 @@ DK.Market = {
   /* кабинет по роли: компания — кабинет заявок, остальные — кабинет пользователя */
   async openCabinet(kind) {
     await (this.ready || Promise.resolve());
-    if (kind === 'company') { if (user && user.role === 'company') return DK.goPage('company'); return openAuth(() => DK.goPage(user && user.role === 'company' ? 'company' : 'cab'), 'company'); }
+    if (kind === 'company') { if (user && (user.role === 'company' || user.staffRole)) return DK.goPage('company'); return openAuth(() => DK.goPage(user && (user.role === 'company' || user.staffRole) ? 'company' : 'cab'), 'company'); }
     if (user) return DK.goPage('cab');
     openAuth(() => DK.goPage('cab'), kind === 'arch' ? 'arch' : undefined);
   },

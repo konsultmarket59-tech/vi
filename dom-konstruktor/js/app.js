@@ -685,8 +685,18 @@ function page(id, fromHash) {
   $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === id ? 'page' : 'false'));
   if (!fromHash) history.replaceState(null, '', location.pathname + location.search + (id === 'home' ? '' : '#' + id));
   if (id === 'project') { if (view === 'plan') { plan.size(); plan.fit(); updateDaCard(); } else setView(view); } else if (id === 'home') { if (v3) v3.stop(); if (DK.syncHeroCta) DK.syncHeroCta(); }
-  else { if (v3) v3.stop(); if (id === 'projects') DK.Market.renderProjects(); else if (id === 'cab') DK.Market.renderCab(); else if (id === 'company') DK.Company.render(); else renderLists(); }
+  else { if (v3) v3.stop(); if (id === 'projects') DK.Market.renderProjects(); else if (id === 'cab') DK.Market.renderCab(); else if (id === 'company') DK.Company.render(); else { renderLists(); updatePartners(); } }
 }
+
+/* ---------- раздел «Подрядчики»: каталог или набор партнёров ---------- */
+async function updatePartners() {
+  let mode = 'catalog';
+  try { const r = await fetch('/api/partners-mode'); mode = ((await r.json()).mode) || 'catalog'; } catch (e) { /* офлайн — каталог */ }
+  const bc = $('#bcWrap'), bi = $('#biWrap'); if (!bc || !bi) return;
+  const invite = mode === 'invite';
+  bc.hidden = invite; bi.hidden = !invite;
+}
+function renderPartnerBenefits() { const ul = $('#partBenefits'); if (ul && DK.tList) ul.innerHTML = DK.tList('part.b').map(x => `<li>${esc(x)}</li>`).join(''); }
 
 /* ---------- каталог ---------- */
 const filt = { builders: {}, arch: {} };
@@ -743,6 +753,19 @@ function bindLead() {
   $('#lSvcF').textContent = 'Выбор компании, сравнение стоимости и технологий, график, договор. Данные закрыты до встречи. ' + rub(C.fullPrice || 14900) + ', компания вернёт при договоре';
   $('#lNext').onclick = next; $('#lBack').onclick = () => go(step - 1);
   const lbh = $('#lBackHome'); if (lbh) lbh.onclick = () => { $('#leadDlg').close(); page('project'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const pf = $('#partnerForm'); if (pf) pf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#pfErr'), ok = $('#pfOk'); err.textContent = ''; if (ok) ok.hidden = true;
+    try {
+      const g = await DK.guard.data(pf);
+      const fd = new FormData(pf);
+      const r = await fetch('/api/partner-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: fd.get('name'), type: fd.get('type'), city: fd.get('city'), phone: fd.get('phone'), email: fd.get('email'), about: fd.get('about'), agree: fd.get('agree') === 'on', ft: g.ft, website: g.website, mca: g.mca, mcs: g.mcs, captcha: g.captcha }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'Сбой');
+      pf.reset(); if (ok) ok.hidden = false;
+    } catch (er) { err.textContent = er.message; }
+  });
+  renderPartnerBenefits();
 }
 function openLead() {
   go(0); $('#leadDlg').showModal();

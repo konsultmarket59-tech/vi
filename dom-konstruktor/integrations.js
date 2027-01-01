@@ -12,13 +12,13 @@ module.exports = function integrations(ctx) {
 
   const defaults = () => ({
     chat: { code: '' },
-    email: { enabled: false, to: '', on: { lead: true, register: true, request: true, arch: true } },
-    telegram: { enabled: true, chat: '', on: { lead: true, register: true, request: true, arch: true } }, // chat пусто — TG_OWNER
-    vk: { enabled: false, token: '', peer: '', on: { lead: true, register: true, request: true, arch: true } },
-    max: { enabled: false, url: '', on: { lead: true, register: true, request: true, arch: true } },
-    unisender: { enabled: false, apiKey: '', listId: '', on: { lead: true, register: true, request: true, arch: true } },
-    bitrix24: { enabled: false, domain: '', userId: '', token: '', on: { lead: true, register: true, request: true, arch: true } },
-    webhook: { enabled: false, url: '', secret: '', on: { lead: true, register: true, request: true, arch: true } },
+    email: { enabled: false, to: '', on: { lead: true, register: true, request: true, arch: true, partner: true } },
+    telegram: { enabled: true, chat: '', on: { lead: true, register: true, request: true, arch: true, partner: true } }, // chat пусто — TG_OWNER
+    vk: { enabled: false, token: '', peer: '', on: { lead: true, register: true, request: true, arch: true, partner: true } },
+    max: { enabled: false, url: '', on: { lead: true, register: true, request: true, arch: true, partner: true } },
+    unisender: { enabled: false, apiKey: '', listId: '', on: { lead: true, register: true, request: true, arch: true, partner: true } },
+    bitrix24: { enabled: false, domain: '', userId: '', token: '', on: { lead: true, register: true, request: true, arch: true, partner: true } },
+    webhook: { enabled: false, url: '', secret: '', on: { lead: true, register: true, request: true, arch: true, partner: true } },
   });
   const get = () => Object.assign(defaults(), readJSON(FILE, {}));
   const set = (v) => { writeJSON(FILE, v); return v; };
@@ -40,6 +40,7 @@ module.exports = function integrations(ctx) {
     const url = PUBLIC_URL || '';
     if (event === 'lead') return `🏠 Заявка ${d.id}\n${d.name}, ${d.phone}${d.time ? ' (' + d.time + ')' : ''}\n${d.city || ''}\n${(d.brief || []).join('\n')}${d.comment ? '\nПожелания: ' + d.comment : ''}${url ? '\n' + url + '/crm.html#' + d.id : ''}`;
     if (event === 'register') return `📝 Регистрация исполнителя\n${d.name} (${d.city}), ${d.phone}${d.email ? ', ' + d.email : ''}${d.inn ? '\nИНН ' + d.inn : ''}`;
+    if (event === 'partner') return `🤝 Заявка на подключение к каталогу\n${d.name} (${d.city}), ${d.phone}${d.email ? ', ' + d.email : ''}\n${d.comment || ''}`;
     if (event === 'arch') return `🎓 Заявка архитектора\n${d.name}, ${d.email}, ${d.phone}\n${d.comment || ''}`;
     if (event === 'request') return `📦 Запрос проекта «${d.title}»\n${d.name}, ${d.phone}${d.comment ? '\n' + d.comment : ''}${d.price ? '\nЦена: ' + d.price + ' ₽' : ''}${url ? '\n' + url : ''}`;
     return JSON.stringify(d);
