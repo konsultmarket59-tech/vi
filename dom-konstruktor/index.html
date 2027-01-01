@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Конструктор дома онлайн с 3D и сметой — Да, дому 3D</title>
 <meta name="description" content="Спланируйте свой дом: этажи, несущие стены, мокрые зоны, котельная, 3D-прогулка, фасад и кровля. Подбор строительной компании и архитектора.">
-<link rel="icon" href="brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5">
+<link rel="icon" href="brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5"><meta name="robots" content="noai, noimageai, noarchive">
 <meta property="og:type" content="website"><meta property="og:title" content="Конструктор дома онлайн с 3D и сметой — Да, дому 3D"><meta property="og:description" content="Спланируйте дом: этажи и мансарда, 3D-прогулка, участок по нормам, вилка стоимости тёплого контура. Подбор строительной компании."><meta property="og:locale" content="ru_RU"><meta property="og:image" content="/img/og.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Конструктор дома «Да, дому 3D»","url":"/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"ru-RU","description":"Бесплатный онлайн-конструктор частного дома: этажи и мансарда, несущие стены по пролётам плит, котельная по СП 402.1325800.2018, 3D-прогулка, фасад, участок с отступами по СП 53.13330, вилка стоимости тёплого контура.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},{"@type":"Organization","name":"Да, дому 3D","url":"/","logo":"/brand/icon-512.png?v=9"}]}</script>
@@ -954,6 +954,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 
 <script src="js/config.js"></script>
 <script src="js/guard.js"></script>
+<script src="js/anti-copy.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/model.js"></script>
 <script src="js/furniture.js"></script>
@@ -1151,4 +1152,7 @@ body{color:var(--vk-ink)}
 /* Логотип в заголовке «Возможности сервиса» — буквы ДОМУ 3D равны высоте заголовка */
 .can-t{font-size:clamp(28px,3vw,40px) !important;margin:0 0 18px !important;gap:18px !important;flex-wrap:wrap}
 .can-t img{height:1.75em !important;width:auto !important;display:block}
+.mcq-box{display:flex;align-items:center;gap:10px;font:500 13px var(--text);color:#3B4150;margin:10px 0}
+.mcq-box b{color:#101828;white-space:nowrap}
+.mcq-box input{width:90px;padding:8px 10px}
 </style>

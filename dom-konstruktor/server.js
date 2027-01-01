@@ -19,12 +19,13 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const companiesFile = path.join(DATA, 'companies.json');
 // заголовки безопасности для всех ответов (HSTS ставит nginx вместе с HTTPS)
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
+const CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://smartcaptcha.yandexcloud.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net https://*.bitrix24.ru https://*.bitrix24.com https://cdn.bitrix24.ru https://cdn.bitrix24.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com; frame-src https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com; frame-ancestors 'self'";
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const writeJSON = (f, v) => { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 1)); fs.renameSync(f + '.tmp', f); };
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 
 function send(res, code, body, type) {
-  res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': type && /html|xml|text\/plain/.test(type) ? 'no-cache' : 'no-store' }, SEC));
+  res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': type && /html|xml|text\/plain/.test(type) ? 'no-cache' : 'no-store' }, SEC, type && /text\/html/.test(type) ? { 'Content-Security-Policy': CSP } : {}));
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 function body(req, limit) {
@@ -62,10 +63,12 @@ function captchaOk(token, ip) {
 /* null — можно, строка — причина отказа */
 async function guard(req, d) {
   d = d || {};
-  if (str(d.website)) return 'Похоже на автоматическую отправку';
+  const S = formSettings();
+  if (str(d.website)) return S.spamText || 'Похоже на автоматическую отправку';
   const [t, sg] = String(d.ft || '').split('.'), age = Date.now() - +t;
   if (!t || sg !== sign(t) || !(age > 2500 && age < 12 * 3600e3)) return 'Обновите страницу и отправьте форму ещё раз';
   if (!(await captchaOk(d.captcha, ipOf(req)))) return 'Подтвердите, что вы не робот';
+  if (S.spamLevel === 'enhanced' && !CAPTCHA_SERVER) { const mca = str(d.mca, 10); if (!mca || sign('mc' + mca) !== String(d.mcs || '')) return 'Решите пример в поле проверки и отправьте ещё раз'; }
   return null;
 }
 function tg(chat, text) {
@@ -119,8 +122,7 @@ async function lead(req, res) {
     rec.brief.slice(0, 3).join('\n') + '\nТЗ пришлём после созвона с заказчиком.';
   for (const c of comps) rec.dispatch.push({ company: c.id, name: c.name, at: new Date().toISOString(), sent: await tg(c.tg, teaser) });
   writeJSON(path.join(dir, 'lead.json'), rec);
-  tg(TG_OWNER, `🏠 Заявка ${id}\n${rec.answers.name}, ${rec.answers.phone}${rec.answers.time ? ' (' + rec.answers.time + ')' : ''}\n${rec.answers.city}; участок: ${rec.answers.plot}; уклон: ${rec.answers.slope}\n` +
-    rec.brief.join('\n') + (rec.answers.note ? '\nПожелания: ' + rec.answers.note : '') + `\nРассылка: ${comps.length} исп.` + (PUBLIC_URL ? `\n${PUBLIC_URL}/admin.html#${id}` : ''));
+  integrations.notify('lead', { id, name: rec.answers.name, phone: rec.answers.phone, time: rec.answers.time, city: `${rec.answers.city}; участок: ${rec.answers.plot}; уклон: ${rec.answers.slope}`, brief: rec.brief.concat([`Рассылка: ${comps.length} исп.`]), comment: rec.answers.note });
   // сотрудникам — письмо о новой заявке (если почта настроена)
   readJSON(path.join(DATA, 'users.json'), []).filter(u => u.role === 'staff' && u.staffRole !== 'estimator')
     .forEach(u => mail(u.email, `Заявка ${id}: ${rec.answers.name}, ${rec.answers.city}`, `${rec.answers.name}, ${rec.answers.phone}\n${rec.answers.city}; участок: ${rec.answers.plot}\n${rec.brief.slice(0, 5).join('\n')}\n${PUBLIC_URL}/crm.html#${id}`));
@@ -144,7 +146,7 @@ async function register(req, res) {
     about: str(d.about, 2000), classes: [], rating: null, reviews: 0,
   };
   list.push(c); writeJSON(companiesFile, list);
-  tg(TG_OWNER, `Новая регистрация: ${c.name} (${c.city}), ${c.phone}, ИНН ${c.inn || '—'}`);
+  integrations.notify('register', { id: c.id, name: c.name, city: c.city, phone: c.phone, email: c.email, inn: c.inn });
   send(res, 200, { ok: true });
 }
 
@@ -197,27 +199,43 @@ function stat(req, res, url) {
   fs.stat(f, (e, s) => {
     if (e || !s.isFile()) return send(res, 404, 'Not found', 'text/plain; charset=utf-8');
     // библиотеки и шрифты не меняются — кешируем надолго; остальное проверяется при каждом заходе
-    res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /^\/(vendor|brand)\//.test(p) ? 'public, max-age=2592000' : 'no-cache' }, SEC));
+    const etag = '"' + s.size + '-' + Math.floor(s.mtimeMs) + '"';
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, Object.assign({}, SEC)); return res.end(); }
+    const isHtml = f.endsWith('.html');
+    const extra = isHtml ? { 'Content-Security-Policy': CSP } : {};
+    if (/\/(crm|admin)\.html$/.test(p)) extra['X-Robots-Tag'] = 'noindex, nofollow';
+    res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /^\/(vendor|brand)\//.test(p) ? 'public, max-age=2592000' : (/\.(html|js|css)$/.test(p) ? 'no-store' : 'no-cache'), 'ETag': etag }, SEC, extra));
+    if (p === '/index.html') { let html = fs.readFileSync(f, 'utf8'); const chat = sanitizeChat(integrations.get().chat.code); if (chat) html = html.replace('</body>', chat + '\n</body>'); return res.end(html); }
     fs.createReadStream(f).pipe(res);
   });
 }
 
 const mail = require('./mailer.js')(DATA);
+const integrations = require('./integrations.js')({ DATA, readJSON, writeJSON, mail, tg, TG_OWNER, ADMIN_EMAIL: process.env.CRM_ADMIN_EMAIL || '', PUBLIC_URL });
+const formSettings = () => Object.assign({ spamText: 'Похоже на автоматическую отправку', failText: 'Не получилось отправить, попробуйте позже', tz: 'Europe/Moscow', retentionDays: 0, spamLevel: 'normal' }, readJSON(path.join(DATA, 'form-settings.json'), {}));
+const sanitizeChat = (code) => { const c = String(code || '').replace(/\s+javascript\s*:/gi, ''); if (/javascript:/i.test(c.replace(/[\s"']/g, ''))) return ''; const keep = []; const re = /<(script|iframe)\b[^>]*>([\s\S]*?<\/\1>)?/gi; let m; while ((m = re.exec(c)) && keep.length < 6) keep.push(m[0]); return keep.join('\n'); };
+const purgeOldLeads = () => { const n = +formSettings().retentionDays || 0; if (!n) return; const min = Date.now() - n * 864e5; for (const id of fs.readdirSync(LEADS)) { try { const st = fs.statSync(path.join(LEADS, id)); if (st.isDirectory() && st.mtimeMs < min) fs.rmSync(path.join(LEADS, id), { recursive: true, force: true }); } catch (e) { /* нет доступа */ } } };
+purgeOldLeads(); setInterval(purgeOldLeads, 6 * 3600e3).unref();
 const MODEL = require('./model-vm.js')(ROOT);
 const pagesHandle = require('./pages.js')({ send, PUBLIC_URL, ROOT, DATA, model: MODEL });
 const credits = require('./credits.js')({ readJSON, writeJSON, DATA, crypto });
 const demo = require('./demo-content.js')({ readJSON, writeJSON, DATA, ROOT }); demo.auto();
-const crmHandle = require('./crm-api.js')({ credits, demo,  send, body, readJSON, writeJSON, str, DATA, ADMIN_KEY, PUBLIC_URL, mail, limited, guard, ROOT, quality: MODEL.quality, cms: pagesHandle.store, preview: pagesHandle.preview, VERIFY_PRICE });
-const marketHandle = require('./market.js')({ credits,  send, body, readJSON, writeJSON, str, tg, DATA, limited, TG_OWNER, ADMIN_KEY, PUBLIC_URL, quality: MODEL.quality, mail, guard, VERIFY_PRICE, ADMIN_EMAIL: process.env.CRM_ADMIN_EMAIL || '' });
+const crmHandle = require('./crm-api.js')({ credits, demo,  send, body, readJSON, writeJSON, str, DATA, ADMIN_KEY, PUBLIC_URL, mail, limited, guard, ROOT, quality: MODEL.quality, cms: pagesHandle.store, preview: pagesHandle.preview, VERIFY_PRICE, integrations, formSettings });
+const marketHandle = require('./market.js')({ credits,  send, body, readJSON, writeJSON, str, tg, DATA, limited, TG_OWNER, ADMIN_KEY, PUBLIC_URL, quality: MODEL.quality, mail, guard, VERIFY_PRICE, ADMIN_EMAIL: process.env.CRM_ADMIN_EMAIL || '', integrations });
 const renderHandle = require('./render.js')({ send, body, readJSON, writeJSON, DATA, credits, me: marketHandle.me, tg, TG_OWNER });
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    if (/gptbot|chatgpt-user|oai-searchbot|claudebot|claude-user|claude-searchbot|anthropic-ai|perplexitybot|google-extended|ccbot|bytespider|amazonbot|meta-externalagent|cohere-ai|youbot|diffbot/i.test(req.headers['user-agent'] || '')) return send(res, 403, { ok: false, error: 'Forbidden' });
     if (url.pathname.startsWith('/api/') && await crmHandle(req, res, url)) return;
     if (url.pathname.startsWith('/api/render') && await renderHandle(req, res, url)) return;
     if (url.pathname.startsWith('/api/') && await marketHandle(req, res, url)) return;
-    if (url.pathname === '/api/form-token' && req.method === 'GET') return send(res, 200, { t: formToken(), captchaKey: CAPTCHA_CLIENT });
+    if (url.pathname === '/api/form-token' && req.method === 'GET') {
+      const out = { t: formToken(), captchaKey: CAPTCHA_CLIENT };
+      if (formSettings().spamLevel === 'enhanced' && !CAPTCHA_SERVER) { const a = 2 + Math.floor(Math.random() * 7), b = 2 + Math.floor(Math.random() * 7); out.mcq = a + ' + ' + b; out.mcs = sign('mc' + (a + b)); }
+      return send(res, 200, out);
+    }
     if (url.pathname === '/api/lead' && req.method === 'POST') return lead(req, res);
     if (url.pathname === '/api/register' && req.method === 'POST') return register(req, res);
     if (url.pathname === '/api/catalog' && req.method === 'GET') {

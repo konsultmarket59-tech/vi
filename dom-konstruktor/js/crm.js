@@ -12,6 +12,7 @@ let token = localStorage.getItem('crm-token') || '', me = null, META = null, sec
 
 // картинки по токену — как data:-адрес (blob: блокируют часть встраиваний и просмотрщиков)
 const dataUrl = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+window.addEventListener('error', (e) => { try { const m = document.querySelector('#main'); if (m) m.innerHTML = '<div class="box" style="border-color:#C0392B"><b>Ошибка интерфейса</b><p class="muted">' + esc(e.message) + '<br>' + esc(String(e.filename || '').split('/').pop()) + ':' + e.lineno + '</p></div>'; } catch (x) { /* */ } });
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 async function api(path, data, method) {
   const r = await fetch(path, { method: method || (data ? 'POST' : 'GET'), headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: data ? JSON.stringify(data) : undefined });
@@ -34,17 +35,20 @@ async function start() {
   $('#loginView').hidden = true; $('#appView').hidden = false;
   $('#who').textContent = `${me.name} · ${{ admin: 'администратор', estimator: 'сметчик', manager: 'менеджер', marketer: 'маркетолог' }[me.staffRole]}`;
   // разделы по ролям: маркетолог — контент и проекты; контент — администратору и маркетологу
-  const allow = me.staffRole === 'admin' ? null : me.staffRole === 'marketer' ? ['content', 'projects'] : ['leads', 'projects', 'companies', 'viz', 'prices', 'grid', 'outbox', 'staff'];
+  const allow = me.staffRole === 'admin' ? null : me.staffRole === 'marketer' ? ['content', 'projects'] : ['leads', 'projects', 'companies', 'viz', 'prices', 'grid', 'outbox', 'staff', 'integrations'];
   $$('#nav button').forEach(b => { b.hidden = !!allow && !allow.includes(b.dataset.s); });
   await DK.loadPrices();
   const h = location.hash.slice(1);
-  if (h && /^\d/.test(h) && (!allow || allow.includes('leads'))) openLead(h); else if (h.startsWith('cms:')) go('content'); else go(allow ? allow[0] : 'leads');
+  if (h && /^\d/.test(h) && (!allow || allow.includes('leads'))) openLead(h); else if (h.startsWith('cms:')) go('content');
+  else if (['leads','projects','companies','prices','grid','viz','content','outbox','staff','integrations'].includes(h) && (!allow || allow.includes(h))) go(h);
+  else go(allow ? allow[0] : 'leads');
 }
 async function go(s) {
   if (section === 'content' && s !== 'content' && DK.CMS && !(await DK.CMS.leave())) return;
   section = s; $$('#nav button').forEach(b => b.setAttribute('aria-current', String(b.dataset.s === s)));
   if (s === 'content') return DK.CMS.render($('#main'), { api, toast, me });
-  ({ leads: renderLeads, projects: renderProjects, companies: renderCompanies, prices: renderPrices, grid: renderGrid, outbox: renderOutbox, staff: renderStaff, viz: renderViz })[s]();
+  try { ({ leads: renderLeads, projects: renderProjects, companies: renderCompanies, prices: renderPrices, grid: renderGrid, outbox: renderOutbox, staff: renderStaff, viz: renderViz, integrations: renderIntegrations })[s](); } catch (e) { $('#main').innerHTML = '<div class="box"><b>Ошибка раздела</b><p class="muted">' + esc(e && e.message || e) + '</p></div>'; }
+  try { history.replaceState(null, '', '#' + s); } catch (e) { /* файл */ }
 }
 
 /* ---------- реалистичные визуализации: коды активации, баланс, пакеты ---------- */
@@ -451,3 +455,93 @@ async function renderStaff() {
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && /^\d/.test(h) && (!L || L.id !== h)) openLead(h); });
 if (token) start(); else showLogin();
 })();
+
+/* ---------- Интеграции и защита форм ---------- */
+async function renderIntegrations() {
+  section = 'integrations';
+  $$('#nav button').forEach(b => b.setAttribute('aria-current', String(b.dataset.s === 'integrations')));
+  const m = $('#main');
+  m.innerHTML = '<p class="muted">Загружаю настройки…</p>';
+  const d = await api('/api/crm/integrations').catch(e => ({ err: e.message }));
+  if (d.err || !d.cfg) { m.innerHTML = `<div class="box"><b>Не получилось загрузить настройки</b><p class="muted">${esc(d.err || '')}</p></div>`; return; }
+  const cfg = d.cfg, S = d.settings || {}, isAdmin = me.staffRole === 'admin';
+  const EV = [['lead', 'Заявки подбора'], ['register', 'Регистрации исполнителей'], ['arch', 'Заявки архитекторов'], ['request', 'Запросы проектов']];
+  const TZS = ['Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Kiev', 'Europe/Minsk', 'Asia/Yekaterinburg', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk', 'Asia/Vladivostok', 'Asia/Tbilisi', 'Asia/Almaty'];
+  const SERVICES = [
+    { k: 'bitrix24', n: 'Bitrix24 CRM', d: 'Заявки создают лиды в Битрикс24. Настройки: создайте входящий вебхук (Профиль → Производительность → Вебхуки) с правом crm и вставьте сюда его части.', f: [
+      { p: 'domain', n: 'Домен портала', ph: 'company.bitrix24.ru' }, { p: 'userId', n: 'ID пользователя вебхука', ph: '1' }, { p: 'token', n: 'Токен вебхука', sec: 1 }] },
+    { k: 'vk', n: 'VK', d: 'Уведомления в чат сообщества или личные сообщения. Токен — в настройках сообщества (Работа с API → Ключи доступа, право messages).', f: [
+      { p: 'token', n: 'Токен доступа', sec: 1 }, { p: 'peer', n: 'ID получателя', ph: '2000000001 или -123456789' }] },
+    { k: 'telegram', n: 'Telegram', d: 'Уведомления бота. По умолчанию — чат владельца из настроек сервера (TG_OWNER_CHAT).', f: [
+      { p: 'chat', n: 'ID чата (пусто — чат владельца)', ph: '@channel или 123456789' }] },
+    { k: 'max', n: 'MAX', d: 'Уведомления в чат мессенджера MAX через webhook-шлюз бота (URL присылает шлюз/администратор MAX).', f: [
+      { p: 'url', n: 'Webhook-URL', ph: 'https://gateway…' }] },
+    { k: 'unisender', n: 'UniSender', d: 'Контакты заявок добавляются в список рассылки. API-ключ — в настройках аккаунта UniSender.', f: [
+      { p: 'apiKey', n: 'API-ключ', sec: 1 }, { p: 'listId', n: 'ID списка контактов', ph: '1234567' }] },
+    { k: 'email', n: 'Email', d: 'Дополнительные адреса для копий заявок (основная почта сотрудников настраивается на сервере).', f: [
+      { p: 'to', n: 'Адреса через запятую', ph: 'sales@…, boss@…' }] },
+    { k: 'webhook', n: 'Свой Webhook', d: 'Заявки отправляются POST-запросом JSON на ваш URL (например, для Albato, Make, Zapier или своей CRM).', f: [
+      { p: 'url', n: 'URL', ph: 'https://…' }, { p: 'secret', n: 'Секретный заголовок X-Site-Token', sec: 1 }] },
+  ];
+  m.innerHTML = `
+    <h1 style="margin:0 0 4px">Интеграции и защита форм</h1>
+    <p class="muted" style="margin:0 0 18px;max-width:760px">Куда дублировать заявки. Токены хранятся только на сервере — даже сотрудники видят их частично.</p>
+    ${SERVICES.map(s => { const c = cfg[s.k] || {}; return `
+    <div class="box" data-svc="${s.k}" style="margin-bottom:14px">
+      <div class="row between" style="margin-bottom:6px;gap:12px"><b style="font-size:16px">${s.n}</b>
+        <label class="chk" style="margin:0"><input type="checkbox" data-f="enabled" ${c.enabled ? 'checked' : ''} ${isAdmin ? '' : 'disabled'}> включён</label></div>
+      <p class="muted" style="margin:0 0 10px">${s.d}</p>
+      ${s.f.map(fi => `<label class="fld">${fi.n}<input data-f="${fi.p}" value="${esc(c[fi.p] || '')}" ${isAdmin ? '' : 'disabled'} placeholder="${fi.ph || ''}" autocomplete="off"></label>`).join('')}
+      <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:2px">
+        ${EV.map(([ev, lab]) => `<label class="chk" style="margin:0"><input type="checkbox" data-on="${ev}" ${(c.on && c.on[ev] !== false) ? 'checked' : ''} ${isAdmin ? '' : 'disabled'}> ${lab}</label>`).join('')}
+      </div>
+      ${isAdmin ? `<div class="row" style="gap:10px;margin-top:10px;align-items:center"><button class="btn sm" data-test="${s.k}">Проверить подключение</button><span class="muted" data-test-res style="font-size:12.5px"></span></div>` : ''}
+    </div>`; }).join('')}
+    <div class="box" style="margin-bottom:14px">
+      <b style="font-size:16px">Онлайн-консультант (например, из Битрикс24)</b>
+      <p class="muted" style="margin:6px 0 10px">Вставьте код виджета: Битрикс24 → Сайты и CRM → Онлайн-чат → «Код на сайт». Виджет появится на всех страницах перед закрывающим тегом body.</p>
+      <textarea data-chat rows="4" style="width:100%;font-family:monospace;font-size:12px" ${isAdmin ? '' : 'disabled'} placeholder="&lt;script&gt;…&lt;/script&gt;">${esc((cfg.chat && cfg.chat.code) || '')}</textarea>
+    </div>
+    <div class="box" style="margin-bottom:14px">
+      <b style="font-size:16px">Общие настройки форм</b>
+      <div class="row2" style="margin-top:10px">
+        <label class="fld">Режим защиты от спама<select data-set="spamLevel" ${isAdmin ? '' : 'disabled'}>
+          <option value="normal" ${S.spamLevel !== 'enhanced' ? 'selected' : ''}>Стандартный (токен + ловушка + лимиты)</option>
+          <option value="enhanced" ${S.spamLevel === 'enhanced' ? 'selected' : ''}>Усиленный (+ проверка «решите пример»)</option></select></label>
+        <label class="fld">Часовой пояс в заявках<select data-set="tz" ${isAdmin ? '' : 'disabled'}>${TZS.map(t => `<option ${S.tz === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      </div>
+      <label class="fld">Текст ошибки при подозрении на бота<input data-set="spamText" value="${esc(S.spamText || '')}" ${isAdmin ? '' : 'disabled'}></label>
+      <div class="row2">
+        <label class="fld">Текст ошибки при сбое отправки<input data-set="failText" value="${esc(S.failText || '')}" ${isAdmin ? '' : 'disabled'}></label>
+        <label class="fld">Срок хранения заявок, дней (0 — бессрочно)<input data-set="retentionDays" type="number" min="0" max="3650" value="${+S.retentionDays || 0}" ${isAdmin ? '' : 'disabled'}></label>
+      </div>
+    </div>
+    ${isAdmin ? '<div class="row" style="gap:10px;margin-bottom:16px;align-items:center"><button class="btn primary" id="intSave">Сохранить настройки</button><span class="muted" id="intSaveRes"></span></div>' : ''}
+    <div class="box"><b>Журнал отправок</b>
+      <div data-log style="font-size:12.5px;line-height:1.8;margin-top:6px">${(d.log || []).slice(0, 12).map(l => `<div>${esc(String(l.at).slice(0, 16).replace('T', ' '))} · <b>${esc(l.event)}</b> → ${esc(l.service)}: ${l.ok ? 'ок' : '<span style="color:#C0392B">ошибка</span>'} ${esc(l.detail || '')}</div>`).join('') || '<span class="muted">Пока пусто</span>'}</div>
+    </div>`;
+  if (!isAdmin) return;
+  const collect = () => {
+    const cfg2 = {};
+    $$('#main [data-svc]').forEach(box => {
+      const o = { enabled: !!box.querySelector('[data-f="enabled"]').checked, on: {} };
+      box.querySelectorAll('input[data-f]').forEach(i => { if (i.dataset.f !== 'enabled') o[i.dataset.f] = i.value.trim(); });
+      box.querySelectorAll('[data-on]').forEach(i => o.on[i.dataset.on] = i.checked);
+      cfg2[box.dataset.svc] = o;
+    });
+    cfg2.chat = { code: $('[data-chat]').value };
+    const settings = {};
+    $$('#main [data-set]').forEach(i => settings[i.dataset.set] = i.value);
+    return { cfg: cfg2, settings };
+  };
+  $('#intSave').onclick = async () => {
+    const r = $('#intSaveRes'); r.textContent = 'Сохраняю…'; r.style.color = '';
+    try { await api('/api/crm/integrations', collect(), 'PUT'); r.textContent = 'Сохранено'; toast('Настройки интеграций сохранены'); setTimeout(renderIntegrations, 600); }
+    catch (e) { r.textContent = e.message; r.style.color = '#C0392B'; }
+  };
+  $$('#main [data-test]').forEach(b => b.onclick = async () => {
+    const res = b.parentNode.querySelector('[data-test-res]'); res.textContent = 'Проверяю…'; res.style.color = '';
+    try { const x = await api('/api/crm/integrations/test', { service: b.dataset.test }); res.textContent = x.ok ? 'Подключение успешно' : 'Ошибка: ' + (x.detail || 'нет деталей'); res.style.color = x.ok ? '#2FB35A' : '#C0392B'; }
+    catch (e) { res.textContent = e.message; res.style.color = '#C0392B'; }
+  });
+}

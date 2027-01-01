@@ -15,6 +15,9 @@ module.exports = function pages(ctx) {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const base = (req) => PUBLIC_URL || ('https://' + ((req && req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || 'localhost'));
   const fmtDate = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const readJ = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
+  /* код онлайн-консультанта (например, Битрикс24) из CRM → Интеграции; только <script> и <iframe>, без javascript: */
+  const chatCode = () => { const c = String((((readJ(path.join(DATA, 'integrations.json'), {}).chat) || {}).code) || '').slice(0, 6000); if (!c || /javascript:/i.test(c.replace(/[\s"']/g, ''))) return ''; const keep = []; const re = /<(script|iframe)\b[^>]*>([\s\S]*?<\/\1>)?/gi; let m; while ((m = re.exec(c)) && keep.length < 6) keep.push(m[0]); return keep.join('\n'); };
   const pub = (r) => r.status === 'published';
   const day = (r) => String(r.updatedAt || C.UPDATED).slice(0, 10);
 
@@ -140,13 +143,13 @@ module.exports = function pages(ctx) {
     return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${r.keywords ? `<meta name="keywords" content="${esc(r.keywords)}">` : ''}<link rel="canonical" href="${esc(canon)}">
 <meta property="og:type" content="${r.kind === 'post' ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canon)}"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:locale" content="ru_RU"><meta property="og:image" content="${esc(/^https?:/.test(og) ? og : b + og)}">
-<meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${r.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large'}">
+<meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${r.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large, noai, noimageai'}">
 ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : ''}
 <link rel="icon" href="/brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/brand/ld.css?v=3">
 <link rel="stylesheet" href="/css/pages.css">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${metrika(S)}${social(S, true)}</head>
-<body>${o.draft ? '<div class="draft-bar">Предпросмотр — страница ещё не опубликована</div>' : ''}${header(o.cur)}<main class="page${o.wide ? ' wide' : ''}">${o.hero || ''}<div class="wrap">${o.body}</div></main>${footer()}</body></html>`;
+<body>${o.draft ? '<div class="draft-bar">Предпросмотр — страница ещё не опубликована</div>' : ''}${header(o.cur)}<main class="page${o.wide ? ' wide' : ''}">${o.hero || ''}<div class="wrap">${o.body}</div></main>${footer()}${chatCode()}</body></html>`;
   }
   // окно подписки на соцсети: ссылки и тексты из «Настроек сайта»
   const SOC = [['vk', 'ВКонтакте'], ['telegram', 'Telegram'], ['whatsapp', 'WhatsApp'], ['max', 'MAX'], ['youtube', 'YouTube'], ['dzen', 'Дзен']];
@@ -300,9 +303,9 @@ ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(
       store.all().filter(r => pub(r) && !r.noindex).map(r => u(r.path, r.kind === 'post' && !r.edited ? r.date : day(r), r.path === '/politika/' ? '0.3' : pr[r.kind] || '0.6')).join('') +
       projects().filter(x => !projSeo(x).noindex).map(x => u('/proekty/' + x.id + '/', String(x.updatedAt || x.at).slice(0, 10), x.boost ? '0.8' : '0.7')).join('') + `</urlset>`;
   }
-  const robots = (req) => `# Поисковые системы и ИИ-ассистенты приглашены: открыт весь публичный контент\nUser-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin.html\nDisallow: /crm.html\n\n` +
-    ['Yandex', 'Googlebot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'YandexAdditional', 'GigaBot'].map(a => `User-agent: ${a}\nAllow: /\nDisallow: /api/\n`).join('\n') +
-    `\nSitemap: ${base(req)}/sitemap.xml\nHost: ${base(req).replace(/^https?:\/\//, '')}\n`;
+  const robots = (req) => `# Поисковым системам — можно, ИИ-скрейперам — нельзя (настройка владельца сайта)\nUser-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin.html\nDisallow: /crm.html\nDisallow: /data/\n\n` +
+    ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'anthropic-ai', 'PerplexityBot', 'Google-Extended', 'CCBot', 'Bytespider', 'Amazonbot', 'meta-externalagent', 'cohere-ai', 'YouBot', 'Diffbot', 'GigaBot', 'YandexGPT'].map(a => `User-agent: ${a}\nDisallow: /\n`).join('\n') +
+    `\nUser-agent: Yandex\nAllow: /\nDisallow: /api/\n\nUser-agent: Googlebot\nAllow: /\nDisallow: /api/\n\nSitemap: ${base(req)}/sitemap.xml\n`;
   const plain = (r) => (r.blocks || []).map(b => b.t === 'faq' ? (b.items || []).map(x => `**${x.q}** ${x.a}`).join('\n') : b.t === 'table' ? String(b.rows || '') : String(b.html || b.text || b.left || '') + ' ' + String(b.right || '')).join('\n').replace(/<\/(p|h2|h3|li|tr)>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s+/g, '\n').trim();
   function llms(req, full) {
     const b = base(req), S = store.site(), A = store.all().filter(r => pub(r) && !r.noindex);
@@ -319,8 +322,7 @@ ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(
     if (p === '/' || p === '/index.html') { html(home(req)); return true; }
     if (p === '/sitemap.xml') { txt(sitemap(req), 'application/xml; charset=utf-8'); return true; }
     if (p === '/robots.txt') { txt(robots(req)); return true; }
-    if (p === '/llms.txt') { txt(llms(req, false)); return true; }
-    if (p === '/llms-full.txt') { txt(llms(req, true)); return true; }
+    if (p === '/llms.txt' || p === '/llms-full.txt') return send(res, 404, 'llms.txt отключён владельцем сайта', 'text/plain; charset=utf-8'), true;
     const mm = /^\/media\/([\w-]+\.(png|jpe?g|webp|gif|mp3|m4a|ogg|mp4|webm))$/.exec(p);
     if (mm) {
       const f = path.join(DATA, 'media', mm[1]); if (!fs.existsSync(f)) return false;

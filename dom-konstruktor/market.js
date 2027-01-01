@@ -109,7 +109,7 @@ module.exports = function market(ctx) {
         const list = users(), x = list.find(q => q.id === u.id);
         Object.assign(x, { archStatus: 'pending', docs: (x.docs || []).concat(saved), diploma: str(d.diploma, 300), about: str(d.about, 2000), sro: str(d.sro, 200), site: str(d.site, 200) });
         writeJSON(USERS, list);
-        tg(TG_OWNER, `Заявка архитектора: ${x.name}, ${x.email}, ${x.phone}\nДиплом: ${x.diploma}\nДокументов: ${saved.length}` + (PUBLIC_URL ? `\n${PUBLIC_URL}/admin.html` : ''));
+        if (ctx.integrations) ctx.integrations.notify('arch', { id: u.id, name: x.name, email: x.email, phone: x.phone, comment: 'Диплом: ' + x.diploma + '\nДокументов: ' + saved.length });
         return send(res, 200, { ok: true, user: pub(x) }), true;
       }
       /* ---- проекты ---- */
@@ -188,7 +188,7 @@ module.exports = function market(ctx) {
           if (!r.name || r.phone.replace(/\D/g, '').length < 10) return send(res, 400, { ok: false, error: 'Нужны имя и телефон' }), true;
           pr.requests = (pr.requests || []).concat(r); writeJSON(f, pr);
           const au = users().find(x => x.id === pr.owner) || {};
-          tg(TG_OWNER, `Запрос эскизного проекта «${pr.title}» (${pr.price ? pr.price + ' ₽' : 'бесплатно'}) от ${r.name}, ${r.phone}. Автор: ${au.name || '—'} ${au.phone || ''}`);
+          if (ctx.integrations) ctx.integrations.notify('request', { id: r.id, title: pr.title, name: r.name, phone: r.phone, email: r.email, comment: r.comment, price: pr.price });
           return send(res, 200, { ok: true }), true;
         }
       }

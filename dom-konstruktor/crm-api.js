@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 module.exports = function crm(ctx) {
-  const { send, body, readJSON, writeJSON, str, DATA, ADMIN_KEY, PUBLIC_URL, mail, limited, quality, cms, preview, VERIFY_PRICE, credits, demo } = ctx;
+  const { send, body, readJSON, writeJSON, str, DATA, ADMIN_KEY, PUBLIC_URL, mail, limited, quality, cms, preview, VERIFY_PRICE, credits, demo, integrations, formSettings } = ctx;
   const guard = ctx.guard || (async () => null);
   const MEDIA = path.join(DATA, 'media');
   const USERS = path.join(DATA, 'users.json'), SESS = path.join(DATA, 'sessions.json'), LEADS = path.join(DATA, 'leads');
@@ -163,6 +163,42 @@ module.exports = function crm(ctx) {
       const can = (...roles) => u.staffRole === 'admin' || roles.includes(u.staffRole);
       // маркетолог видит только контент сайта и проекты пользователей
       if (u.staffRole === 'marketer' && !/^\/api\/crm\/(me|cms|media|projects?)(\/|$)/.test(p)) return send(res, 403, { ok: false, error: 'Раздел недоступен для роли «маркетолог»' }), true;
+      /* ---------- интеграции форм (Bitrix24, VK, Telegram, MAX, UniSender, webhook, email) + общие настройки форм ---------- */
+      const SECRETS = ['token', 'apiKey', 'secret'];
+      const maskCfg = (cfg) => JSON.parse(JSON.stringify(cfg, (k, v) => SECRETS.includes(k) && typeof v === 'string' && v ? v.slice(0, 2) + '•••' + v.slice(-4) : v));
+      if (p === '/api/crm/integrations' && M === 'GET') {
+        return send(res, 200, { ok: true, cfg: maskCfg(integrations.get()), settings: formSettings() }), true;
+      }
+      if (p === '/api/crm/integrations' && (M === 'POST' || M === 'PUT')) {
+        if (u.staffRole !== 'admin') return send(res, 403, { ok: false, error: 'Только администратор может менять интеграции' }), true;
+        const d = await body(req, 100e3), cur = integrations.get(), inc = d.cfg || {};
+        for (const k of Object.keys(cur)) {
+          if (k === 'chat') { if (inc.chat && typeof inc.chat === 'object') cur.chat.code = String(inc.chat.code || '').slice(0, 6000); continue; }
+          const s = inc[k]; if (!s || typeof s !== 'object') continue;
+          cur[k].enabled = !!s.enabled;
+          cur[k].on = Object.assign({ lead: true, register: true, request: true, arch: true }, s.on || {});
+          for (const f of Object.keys(cur[k])) {
+            if (f === 'enabled' || f === 'on' || typeof cur[k][f] !== 'string') continue;
+            const nv = String(s[f] == null ? '' : s[f]);
+            if (SECRETS.includes(f)) { if (nv && nv.indexOf('•') < 0) cur[k][f] = nv.slice(0, 500); }
+            else cur[k][f] = nv.slice(0, 500);
+          }
+        }
+        integrations.set(cur);
+        if (d.settings && typeof d.settings === 'object') {
+          const S = formSettings();
+          for (const f of ['spamText', 'failText', 'tz']) if (typeof d.settings[f] === 'string') S[f] = d.settings[f].slice(0, 300);
+          S.retentionDays = Math.max(0, Math.min(3650, Math.round(+d.settings.retentionDays || 0)));
+          S.spamLevel = d.settings.spamLevel === 'enhanced' ? 'enhanced' : 'normal';
+          writeJSON(path.join(DATA, 'form-settings.json'), S);
+        }
+        return send(res, 200, { ok: true }), true;
+      }
+      if (p === '/api/crm/integrations/test' && M === 'POST') {
+        if (u.staffRole !== 'admin') return send(res, 403, { ok: false, error: 'Только администратор' }), true;
+        const d = await body(req, 5e3), r = await integrations.test(str(d.service, 20));
+        return send(res, 200, { ok: !!r.ok, detail: r.detail || '' }), true;
+      }
       /* ---------- контент сайта (CMS): страницы, статьи, SEO, настройки, медиатека ---------- */
       if (p.startsWith('/api/crm/cms') || p.startsWith('/api/crm/media')) {
         if (!cms) return send(res, 501, { ok: false, error: 'CMS не подключена' }), true;
