@@ -731,6 +731,14 @@ h1{text-transform:uppercase;letter-spacing:.01em}
         </div>
         <div class="da-card" id="daCard" hidden></div>
         <div class="hint" id="hint"></div>
+        <div class="embed-cta" id="embedCta" hidden>
+          <b id="embedT">Проект дома</b>
+          <span class="muted" style="font-size:12.5px">Планировка, 3D и прогулка по дому</span>
+          <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+            <a class="btn sm primary" id="embedLead" href="/#lead">Хочу такой дом</a>
+            <a class="btn sm" id="embedSite" href="/" target="_blank" rel="noopener">Собрать свой</a>
+          </div>
+        </div>
         <div class="rpop" id="roomPop" hidden></div>
         <div class="joy">идти</div>
       </section>
@@ -792,6 +800,31 @@ h1{text-transform:uppercase;letter-spacing:.01em}
     </div>
   </main>
 
+  <main class="page" id="page-calc" hidden>
+    <div class="wrap" style="max-width:720px">
+      <h1>Калькулятор ипотеки</h1>
+      <p class="lead">Предварительный расчёт ежемесячного платежа. Точную ставку и одобрение подберёт банк под ваши параметры.</p>
+      <div class="box" style="display:grid;gap:12px;margin-top:18px">
+        <div class="row2">
+          <label class="fld">Стоимость дома, ₽<input id="cPrice" type="number" min="0" step="100000" value="6500000"></label>
+          <label class="fld">Первоначальный взнос, %<input id="cPv" type="number" min="0" max="90" step="5" value="20"></label>
+        </div>
+        <div class="row2">
+          <label class="fld">Ставка, % годовых<input id="cRate" type="number" min="0.1" max="30" step="0.1" value="6"></label>
+          <label class="fld">Срок, лет<input id="cYears" type="number" min="1" max="35" step="1" value="20"></label>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:12px">
+          <div class="muted" style="font-size:13px">Ежемесячный платёж</div>
+          <div id="cPay" style="font:700 30px var(--display);color:#1099E5">—</div>
+          <div class="muted" id="cOver" style="font-size:13px"></div>
+        </div>
+        <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
+          <a class="btn primary big" id="calcLead" href="/#lead">Получить одобрение и точную ставку</a>
+          <span class="muted" style="font-size:12.5px">Расчёт предварительный и не является публичной офертой.</span>
+        </div>
+      </div>
+    </div>
+  </main>
   <main class="page" id="page-cab" hidden>
     <div class="wrap"><h1>Личный кабинет</h1><div id="cabBody"></div></div>
   </main>
@@ -1183,6 +1216,11 @@ body{color:var(--vk-ink)}
 /* Логотип в заголовке «Возможности сервиса» — буквы ДОМУ 3D равны высоте заголовка */
 .can-t{font-size:clamp(28px,3vw,40px) !important;margin:0 0 18px !important;gap:18px !important;flex-wrap:wrap}
 .can-t img{height:1.75em !important;width:auto !important;display:block}
+.embed-cta{position:fixed;right:16px;bottom:16px;z-index:70;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 16px 38px rgba(16,24,40,.25);max-width:270px;display:grid;gap:2px}
+body.embed header.top,body.embed .site-foot,body.embed #side,body.embed #workT,body.embed #daCard,body.embed #catalogSec,body.embed .join,body.embed #toast{display:none !important}
+body.embed .work{grid-template-columns:1fr !important;height:calc(100vh - 8px);min-height:480px}
+body.embed .stage{height:100%}
+body.embed #page-calc .wrap{padding-top:20px}
 .mcq-box{display:flex;align-items:center;gap:10px;font:500 13px var(--text);color:#3B4150;margin:10px 0}
 .mcq-box b{color:#101828;white-space:nowrap}
 .mcq-box input{width:90px;padding:8px 10px}

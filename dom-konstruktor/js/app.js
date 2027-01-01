@@ -11,6 +11,10 @@ function load() { try { return DK.migrate(JSON.parse(localStorage.getItem(KEY)) 
 // просмотр эскиза заявки (?crm=номер — сотрудник, ?company=номер — компания): свой проект в браузере не трогаем
 const VIEW = (() => { const q = new URLSearchParams(location.search); return q.get('crm') ? { kind: 'crm', id: q.get('crm') } : q.get('crmp') ? { kind: 'crmp', id: q.get('crmp') } : q.get('company') ? { kind: 'company', id: q.get('company') } : null; })();
 function save() { if (VIEW) return; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* приватный режим */ } }
+const QS0 = new URLSearchParams(location.search);
+if (QS0.get('embed')) document.body.classList.add('embed');
+if (QS0.get('partner')) { try { sessionStorage.setItem('dk-partner', QS0.get('partner')); } catch (e) { /* приватный режим */ } }
+DK.partner = () => { try { return sessionStorage.getItem('dk-partner') || ''; } catch (e) { return ''; } };
 let P = load() || DK.starter();
 ['b', 'f1', 'f2', 'f3'].forEach(f => { if (!P.levels[f]) P.levels[f] = DK.emptyLevel(); });
 DK.normalize(P);
@@ -679,7 +683,7 @@ function page(id, fromHash) {
     setTimeout(() => { const c = document.getElementById('catalogSec'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 80);
     return;
   }
-  if (!['home', 'project', 'builders', 'how', 'cab', 'company'].includes(id)) id = 'home';
+  if (!['home', 'project', 'builders', 'how', 'cab', 'company', 'calc'].includes(id)) id = 'home';
   $$('dialog[open]').forEach(d => { if (d.id !== 'leadDlg') d.close(); });
   $$('main.page').forEach(m => { m.hidden = m.id !== 'page-' + id; });
   $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === id ? 'page' : 'false'));
@@ -697,6 +701,41 @@ async function updatePartners() {
   bc.hidden = invite; bi.hidden = !invite;
 }
 function renderPartnerBenefits() { const ul = $('#partBenefits'); if (ul && DK.tList) ul.innerHTML = DK.tList('part.b').map(x => `<li>${esc(x)}</li>`).join(''); }
+
+/* ---------- публичный просмотрщик проекта (виджет партнёра): /?embed=1&partner=ID#view=PROJECT ---------- */
+async function openViewer(id) {
+  page('project', true);
+  document.body.classList.add('embed');
+  try {
+    const r = await fetch('/api/projects/' + encodeURIComponent(id));
+    const x = await r.json();
+    if (!x || !x.project) throw new Error('empty');
+    DK.appApi.load(x.project);
+    document.title = (x.title || 'Проект дома') + ' — планировка и 3D';
+    if ($('#embedT')) $('#embedT').textContent = x.title || 'Проект дома';
+  } catch (e) { if ($('#embedT')) $('#embedT').textContent = 'Проект не найден или скрыт'; }
+  const pp = DK.partner ? '?partner=' + encodeURIComponent(DK.partner()) : '';
+  if ($('#embedLead')) $('#embedLead').href = '/' + pp + '#lead';
+  if ($('#embedSite')) $('#embedSite').href = '/' + pp;
+  if ($('#embedCta')) $('#embedCta').hidden = false;
+  window.scrollTo(0, 0);
+  const w = $('#page-project .work'); if (w) w.scrollIntoView({ block: 'start' });
+}
+function bindCalc() {
+  const ci = $('#cPrice'); if (!ci) return;
+  const upd = () => {
+    const S = +$('#cPrice').value || 0, pv = Math.min(90, Math.max(0, +$('#cPv').value || 0)), rate = (+$('#cRate').value || 0) / 1200, n = (Math.min(35, Math.max(1, +$('#cYears').value || 0))) * 12;
+    const loan = Math.max(0, S * (1 - pv / 100));
+    if (!loan || !n || rate <= 0) { $('#cPay').textContent = '—'; $('#cOver').textContent = ''; return; }
+    const pay = loan * rate / (1 - Math.pow(1 + rate, -n));
+    $('#cPay').textContent = Math.round(pay).toLocaleString('ru-RU') + ' ₽/мес';
+    $('#cOver').textContent = 'переплата за срок ' + Math.round(pay * n - loan).toLocaleString('ru-RU') + ' ₽';
+  };
+  ['cPrice', 'cPv', 'cRate', 'cYears'].forEach(i => { const el = $('#' + i); if (el) el.addEventListener('input', upd); });
+  upd();
+  const pl = DK.partner ? DK.partner() : '';
+  if (pl && $('#calcLead')) $('#calcLead').href = '/?partner=' + encodeURIComponent(pl) + '#lead';
+}
 
 /* ---------- каталог ---------- */
 const filt = { builders: {}, arch: {} };
@@ -766,6 +805,7 @@ function bindLead() {
     } catch (er) { err.textContent = er.message; }
   });
   renderPartnerBenefits();
+  bindCalc();
 }
 function openLead() {
   go(0); $('#leadDlg').showModal();
@@ -819,7 +859,7 @@ async function submit() {
   const ans = Object.assign({}, A);
   const payload = {
     answers: ans, agree: !!$('#lAgree').checked, brief: DK.brief(result.p), changes: result.ch, notes: result.notes, estimate: result.est,
-    project: result.p, images: result.images, page: location.href, at: new Date().toISOString(),
+    project: result.p, images: result.images, page: location.href, at: new Date().toISOString(), partner: DK.partner ? DK.partner() : '',
   };
   const r = await DK.sendLead(payload);
   // отказ проверки (капча, лимит) — остаёмся на шаге, человек может отправить ещё раз
@@ -888,6 +928,7 @@ function hashRoute() {
   else if (h === 'join') { history.replaceState(null, '', location.pathname); $('#joinDlg').showModal(); }
   else if (h === 'company') DK.Market.openCabinet('company');
   else if (h.startsWith('project=')) { page('projects', true); DK.Market.openProject(h.slice(8)); }
+  else if (h.startsWith('view=')) openViewer(h.slice(5));
   else if (h) page(h, true);
 }
 if (location.hash) hashRoute();

@@ -532,6 +532,7 @@ async function renderIntegrations() {
           <option value="catalog" ${S.partnersMode !== 'invite' ? 'selected' : ''}>Каталог компаний (как сейчас)</option>
           <option value="invite" ${S.partnersMode === 'invite' ? 'selected' : ''}>Набор партнёров: возможности сотрудничества + форма заявки</option></select></label>
       </div>
+      <label class="fld">Домены для виджетов партнёров (через запятую)<input data-set="embedDomains" value="${esc(S.embedDomains || '')}" ${isAdmin ? '' : 'disabled'} placeholder="partner1.ru, partner2.ru — iframe на этих сайтах разрешён"></label>
       <label class="fld">Текст ошибки при подозрении на бота<input data-set="spamText" value="${esc(S.spamText || '')}" ${isAdmin ? '' : 'disabled'}></label>
       <div class="row2">
         <label class="fld">Текст ошибки при сбое отправки<input data-set="failText" value="${esc(S.failText || '')}" ${isAdmin ? '' : 'disabled'}></label>

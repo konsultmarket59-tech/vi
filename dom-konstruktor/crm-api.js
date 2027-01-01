@@ -50,6 +50,7 @@ module.exports = function crm(ctx) {
   const adminKey = (req) => { const k = req.headers['x-admin-key'] || ''; return ADMIN_KEY && k.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY)); };
   const leadFile = (id) => /^[\w-]+$/.test(id) ? path.join(LEADS, id, 'lead.json') : null;
   const allLeads = () => { try { return fs.readdirSync(LEADS).map(id => readJSON(path.join(LEADS, id, 'lead.json'), null)).filter(Boolean); } catch (e) { return []; } };
+  const allProjects = () => { try { return fs.readdirSync(PROJ).map(id => readJSON(path.join(PROJ, id, 'project.json'), null)).filter(Boolean); } catch (e) { return []; } };
   const companies = () => readJSON(COMP, []);
   const allProj = () => { try { return fs.readdirSync(PROJ).map(id => readJSON(path.join(PROJ, id, 'project.json'), null)).filter(Boolean); } catch (e) { return []; } };
   const projFile = (id) => /^[\w-]+$/.test(id) ? path.join(PROJ, id, 'project.json') : null;
@@ -171,6 +172,9 @@ module.exports = function crm(ctx) {
           const cs2 = companies(), c2 = cs2.find(x => x.id === comp.id); c2.asks = (c2.asks || []).concat(ask); writeJSON(COMP, cs2);
           return json(res, { ok: true, ask }), true;
         }
+        if (p === '/api/company/widgets' && M === 'GET') {
+          return json(res, { ok: true, base: PUBLIC_URL || '', partner: comp ? comp.id : '', projects: allProjects().filter(pr => pr.owner === (comp && comp.id) && pr.status === 'published').map(pr => ({ id: pr.id, title: pr.title })) }), true;
+        }
         if (p === '/api/company/blog' && M === 'GET') {
           const items = (cms.all() || []).filter(r => r.kind === 'post' && r.lk && r.status === 'published').slice(0, 30)
             .map(r => ({ title: r.title, date: r.date || String(r.updatedAt || '').slice(0, 10), lead: r.lead || '', cover: r.cover || '', blocks: (r.blocks || []).filter(b => ['text', 'video', 'image', 'quote'].includes(b.t)).slice(0, 12) }));
@@ -233,6 +237,7 @@ module.exports = function crm(ctx) {
           S.retentionDays = Math.max(0, Math.min(3650, Math.round(+d.settings.retentionDays || 0)));
           S.spamLevel = d.settings.spamLevel === 'enhanced' ? 'enhanced' : 'normal';
           S.partnersMode = d.settings.partnersMode === 'invite' ? 'invite' : 'catalog';
+          if (typeof d.settings.embedDomains === 'string') S.embedDomains = d.settings.embedDomains.slice(0, 500);
           writeJSON(path.join(DATA, 'form-settings.json'), S);
         }
         return send(res, 200, { ok: true }), true;

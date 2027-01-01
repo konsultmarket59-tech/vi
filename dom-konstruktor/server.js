@@ -19,13 +19,16 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const companiesFile = path.join(DATA, 'companies.json');
 // заголовки безопасности для всех ответов (HSTS ставит nginx вместе с HTTPS)
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
-const CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://smartcaptcha.yandexcloud.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net https://*.bitrix24.ru https://*.bitrix24.com https://cdn.bitrix24.ru https://cdn.bitrix24.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com; frame-src https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com; frame-ancestors 'self'";
+const CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://smartcaptcha.yandexcloud.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net https://*.bitrix24.ru https://*.bitrix24.com https://cdn.bitrix24.ru https://cdn.bitrix24.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com; frame-src https://smartcaptcha.yandexcloud.net https://*.bitrix24.ru https://*.bitrix24.com";
+/* iframe-встраивание на сайтах партнёров: домены из CRM → Интеграции → «Домены для виджетов» */
+const frameAncestors = () => { const d = String(formSettings().embedDomains || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(x)); return d.length ? "frame-ancestors 'self' https://" + Array.from(new Set(d)).join(' https://') : "frame-ancestors 'self'"; };
+const CSPv = () => CSP + '; ' + frameAncestors();
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const writeJSON = (f, v) => { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 1)); fs.renameSync(f + '.tmp', f); };
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 
 function send(res, code, body, type) {
-  res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': type && /html|xml|text\/plain/.test(type) ? 'no-cache' : 'no-store' }, SEC, type && /text\/html/.test(type) ? { 'Content-Security-Policy': CSP } : {}));
+  res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': type && /html|xml|text\/plain/.test(type) ? 'no-cache' : 'no-store' }, SEC, type && /text\/html/.test(type) ? { 'Content-Security-Policy': CSPv() } : {}));
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 function body(req, limit) {
@@ -111,7 +114,7 @@ async function lead(req, res) {
   saveImg(im.exterior, 'exterior');
   const rec = {
     id, at: new Date().toISOString(), status: 'new', notes: [],
-    answers: { city: str(a.city), plot: str(a.plot, 20), slope: str(a.slope, 20), term: str(a.term, 20), cls: str(a.cls, 20), material: str(a.material, 20),
+    answers: { city: str(a.city), plot: str(a.plot, 20), slope: str(a.slope, 20), term: str(a.term, 20), cls: str(a.cls, 20), material: str(a.material, 20), partner: str(d.partner || a.partner, 40),
       name: str(a.name, 100), phone: str(a.phone, 40), time: str(a.time), note: str(a.note, 2000) },
     brief: (d.brief || []).slice(0, 60).map(s => str(s, 400)), changes: (d.changes || []).slice(0, 20).map(s => str(s, 400)),
     notesAuto: (d.notes || []).slice(0, 30).map(s => str(s, 400)), estimate: d.estimate || null, project: d.project || null, files, dispatch: [],
@@ -202,7 +205,7 @@ function stat(req, res, url) {
     const etag = '"' + s.size + '-' + Math.floor(s.mtimeMs) + '"';
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, Object.assign({}, SEC)); return res.end(); }
     const isHtml = f.endsWith('.html');
-    const extra = isHtml ? { 'Content-Security-Policy': CSP } : {};
+    const extra = isHtml ? { 'Content-Security-Policy': CSPv() } : {};
     if (/\/(crm|admin)\.html$/.test(p)) extra['X-Robots-Tag'] = 'noindex, nofollow';
     res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /^\/(vendor|brand)\//.test(p) ? 'public, max-age=2592000' : (/\.(html|js|css)$/.test(p) ? 'no-store' : 'no-cache'), 'ETag': etag }, SEC, extra));
     if (p === '/index.html') { let html = fs.readFileSync(f, 'utf8'); const chat = sanitizeChat(integrations.get().chat.code); if (chat) html = html.replace('</body>', chat + '\n</body>'); return res.end(html); }
@@ -212,7 +215,7 @@ function stat(req, res, url) {
 
 const mail = require('./mailer.js')(DATA);
 const integrations = require('./integrations.js')({ DATA, readJSON, writeJSON, mail, tg, TG_OWNER, ADMIN_EMAIL: process.env.CRM_ADMIN_EMAIL || '', PUBLIC_URL });
-const formSettings = () => Object.assign({ spamText: 'Похоже на автоматическую отправку', failText: 'Не получилось отправить, попробуйте позже', tz: 'Europe/Moscow', retentionDays: 0, spamLevel: 'normal', partnersMode: 'catalog' }, readJSON(path.join(DATA, 'form-settings.json'), {}));
+const formSettings = () => Object.assign({ spamText: 'Похоже на автоматическую отправку', failText: 'Не получилось отправить, попробуйте позже', tz: 'Europe/Moscow', retentionDays: 0, spamLevel: 'normal', partnersMode: 'catalog', embedDomains: '' }, readJSON(path.join(DATA, 'form-settings.json'), {}));
 const sanitizeChat = (code) => { const c = String(code || '').replace(/\s+javascript\s*:/gi, ''); if (/javascript:/i.test(c.replace(/[\s"']/g, ''))) return ''; const keep = []; const re = /<(script|iframe)\b[^>]*>([\s\S]*?<\/\1>)?/gi; let m; while ((m = re.exec(c)) && keep.length < 6) keep.push(m[0]); return keep.join('\n'); };
 const purgeOldLeads = () => { const n = +formSettings().retentionDays || 0; if (!n) return; const min = Date.now() - n * 864e5; for (const id of fs.readdirSync(LEADS)) { try { const st = fs.statSync(path.join(LEADS, id)); if (st.isDirectory() && st.mtimeMs < min) fs.rmSync(path.join(LEADS, id), { recursive: true, force: true }); } catch (e) { /* нет доступа */ } } };
 purgeOldLeads(); setInterval(purgeOldLeads, 6 * 3600e3).unref();

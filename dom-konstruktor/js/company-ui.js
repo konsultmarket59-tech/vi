@@ -54,6 +54,8 @@ async function render(openId, cid) {
       ].map(x => `<div class="card" style="margin:0"><b>${esc(x.t)}</b><p class="muted" style="margin:8px 0 12px">${esc(x.d)}</p><button class="btn sm" data-ask="${x.k}">Обратиться к менеджеру</button><div class="askForm" hidden style="margin-top:10px"><textarea rows="2" placeholder="Вопрос или пожелание (необязательно)"></textarea><div class="row" style="margin-top:8px"><button class="btn sm primary" data-ask-send="${x.k}">Отправить</button><span class="muted askRes" style="font-size:12.5px"></span></div></div></div>`).join('')}
     </div>
     <div id="askThread"></div>
+    <h2>Виджеты для вашего сайта</h2>
+    <div class="card" style="margin:0 0 16px" id="wWrap"><p class="muted">Загружаем…</p></div>
     <h2>Полезное для партнёров</h2><div id="compBlog"><p class="muted">Загружаем…</p></div>
     <h2>Запросы на расчёт</h2><div id="compList">${d.requests.length ? d.requests.map(r => `<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;cursor:pointer" data-id="${esc(r.id)}">
       <b>№ ${esc(r.id)}</b><span>${dt(r.at)}</span><span>${esc(r.city)}</span><span>${r.area ? Math.round(r.area) + ' м²' : ''}</span><span>${esc((DK.MATS && DK.MATS[r.material]) || ({ any: 'материал не важен' })[r.material] || r.material || '')}</span>
@@ -71,6 +73,38 @@ async function render(openId, cid) {
     $('#askThread').innerHTML = asks.length ? `<details class="card" style="margin:0 0 14px"><summary><b>Ваши обращения к менеджеру — ${asks.length}</b> <span class="muted">ответ появится здесь</span></summary><div style="margin-top:10px">${asks.map(a => `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(KINDS[a.kind] || a.kind)}</b> <small class="muted">${dt(a.at)}${a.bxId ? ' · передано в CRM' : ''}</small><div class="muted">${esc(a.message || '—')}</div>${(a.replies || []).map(r => `<div style="margin-top:6px;padding:8px 10px;background:var(--ld-navy-50,#E7F4FD);border-radius:10px"><b>Менеджер:</b> ${esc(r.text)} <small class="muted">${dt(r.at)}</small></div>`).join('')}</div>`).join('')}</div></details>` : '';
   };
   paintAsks();
+  (async () => {
+    const w = $('#wWrap'); if (!w) return;
+    try {
+      const r = await DK.Market.api('/api/company/widgets' + (cid ? '?id=' + encodeURIComponent(cid) : ''));
+      const base = r.base || location.origin;
+      const projSel = r.projects.length ? `<select id="wProj" style="max-width:340px">${r.projects.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select>` : '<span class="muted">У компании пока нет опубликованных проектов — опубликуйте проект в каталоге, затем выберите его здесь.</span>';
+      w.innerHTML = `<b>Виджеты для вашего сайта</b>
+        <p class="muted" style="margin:6px 0 12px">Скопируйте код и вставьте на свой сайт. Заявки с виджетов приходят с вашей меткой партнёра.</p>
+        <div class="fld">3D-планировка и прогулка по дому — проект:${projSel}
+          <textarea id="wViewer" rows="3" readonly style="width:100%;font-family:monospace;font-size:12px"></textarea>
+          <button class="btn sm" data-copy="wViewer">Скопировать код</button></div>
+        <div class="fld" style="margin-top:10px">Калькулятор ипотеки:
+          <textarea id="wCalc" rows="3" readonly style="width:100%;font-family:monospace;font-size:12px"></textarea>
+          <button class="btn sm" data-copy="wCalc">Скопировать код</button></div>
+        <div class="fld" style="margin-top:10px">Кнопка «Спроектируй дом с нами»:
+          <textarea id="wBtn" rows="3" readonly style="width:100%;font-family:monospace;font-size:12px"></textarea>
+          <button class="btn sm" data-copy="wBtn">Скопировать код</button></div>
+        <p class="muted" style="margin:10px 0 0;font-size:12.5px">Ваш домен нужно добавить в разрешённые (CRM → Интеграции → «Домены для виджетов»), иначе браузер заблокирует вставку фрейма.</p>`;
+      const fill = () => {
+        const pid = r.projects.length ? $('#wProj').value : 'ID_ПРОЕКТА';
+        $('#wViewer').value = '<iframe src="' + base + '/?embed=1&partner=' + r.partner + '#view=' + pid + '" style="width:100%;aspect-ratio:4/3;border:0;border-radius:16px" loading="lazy" title="Планировка и 3D дома"></iframe>';
+        $('#wCalc').value = '<iframe src="' + base + '/?embed=1&partner=' + r.partner + '#calc" style="width:100%;max-width:560px;height:660px;border:0" loading="lazy" title="Калькулятор ипотеки"></iframe>';
+        $('#wBtn').value = '<a href="' + base + '/?partner=' + r.partner + '" target="_blank" style="display:inline-block;background:#1099E5;color:#fff;padding:14px 26px;border-radius:999px;font:600 16px system-ui,sans-serif;text-decoration:none">Спроектируй дом с нами — бесплатно</a>';
+      };
+      fill();
+      if (r.projects.length) $('#wProj').onchange = fill;
+      $$('#wWrap [data-copy]').forEach(b => b.onclick = async () => {
+        try { await navigator.clipboard.writeText($('#' + b.dataset.copy).value); b.textContent = 'Скопировано'; setTimeout(() => b.textContent = 'Скопировать код', 1600); }
+        catch (e) { $('#' + b.dataset.copy).select(); document.execCommand && document.execCommand('copy'); }
+      });
+    } catch (e) { w.innerHTML = '<p class="muted">Виджеты появятся после одобрения компании.</p>'; }
+  })();
   (async () => {
     const bx = $('#compBlog');
     try {
