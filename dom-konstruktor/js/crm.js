@@ -453,9 +453,6 @@ async function renderStaff() {
 }
 
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && /^\d/.test(h) && (!L || L.id !== h)) openLead(h); });
-if (token) start(); else showLogin();
-})();
-
 /* ---------- Интеграции и защита форм ---------- */
 async function renderIntegrations() {
   section = 'integrations';
@@ -545,3 +542,6 @@ async function renderIntegrations() {
     catch (e) { res.textContent = e.message; res.style.color = '#C0392B'; }
   });
 }
+
+if (token) start(); else showLogin();
+})();

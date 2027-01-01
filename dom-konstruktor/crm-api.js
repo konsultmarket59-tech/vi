@@ -167,7 +167,7 @@ module.exports = function crm(ctx) {
       const SECRETS = ['token', 'apiKey', 'secret'];
       const maskCfg = (cfg) => JSON.parse(JSON.stringify(cfg, (k, v) => SECRETS.includes(k) && typeof v === 'string' && v ? v.slice(0, 2) + '•••' + v.slice(-4) : v));
       if (p === '/api/crm/integrations' && M === 'GET') {
-        return send(res, 200, { ok: true, cfg: maskCfg(integrations.get()), settings: formSettings() }), true;
+        return send(res, 200, { ok: true, cfg: maskCfg(integrations.get()), settings: formSettings(), log: readJSON(path.join(DATA, 'integrations-log.json'), []).slice(0, 30) }), true;
       }
       if (p === '/api/crm/integrations' && (M === 'POST' || M === 'PUT')) {
         if (u.staffRole !== 'admin') return send(res, 403, { ok: false, error: 'Только администратор может менять интеграции' }), true;
