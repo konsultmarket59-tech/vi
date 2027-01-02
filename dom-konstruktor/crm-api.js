@@ -77,8 +77,8 @@ module.exports = function crm(ctx) {
       us.push(u);
     } else { u.salt = salt; u.pass = hash(pass, salt); u.role = 'company'; u.companyId = c.id; }
     writeJSON(USERS, us);
-    mail(email, 'Доступ в личный кабинет «Да, дому 3D»',
-      `Здравствуйте!\n\nКомпания «${c.name}» подключена к платформе «Да, дому 3D».\nЛичный кабинет: ${site()}/#company\nВход: ${email}\nПароль: ${pass}\n\nВ кабинете: заявки на расчёт с готовыми эскизами, профиль компании, возможности для партнёров (виджеты, 3D-вьювер, калькулятор ипотеки), полезные материалы. Пароль после первого входа храните в надёжном месте — смена пароля по запросу менеджеру.\n\nС уважением, команда «Да, дому 3D»`);
+    mail(email, 'Доступ в личный кабинет «Да! Дому»',
+      `Здравствуйте!\n\nКомпания «${c.name}» подключена к платформе «Да! Дому».\nЛичный кабинет: ${site()}/#company\nВход: ${email}\nПароль: ${pass}\n\nВ кабинете: заявки на расчёт с готовыми эскизами, профиль компании, возможности для партнёров (виджеты, 3D-вьювер, калькулятор ипотеки), полезные материалы. Пароль после первого входа храните в надёжном месте — смена пароля по запросу менеджеру.\n\nС уважением, команда «Да! Дому»`);
     return { ok: true, email, sent: true };
   }
   const fileOut = (res, l, fn) => { fn = path.basename(fn || ''); if (!(l.files || []).includes(fn)) return send(res, 404, { ok: false }); send(res, 200, fs.readFileSync(path.join(LEADS, l.id, fn)), TYPES[path.extname(fn)] || 'application/octet-stream'); };
@@ -305,7 +305,7 @@ module.exports = function crm(ctx) {
           for (const c of cs) {
             const to = new Set([c.email].concat(accs.filter(a => a.companyId === c.id).map(a => a.email)).filter(Boolean));
             for (const addr of to) await mail(addr, `Запрос расчёта: дом ${area}, ${(l.client || {}).city || l.answers.city}`,
-              `Здравствуйте!\n\nНовый запрос на расчёт стоимости дома ${area} (${(l.client || {}).city || l.answers.city}).\n${(l.brief || []).slice(0, 4).join('\n')}\n${r.message ? '\nКомментарий: ' + r.message + '\n' : ''}\nЭскизный проект, техзадание и форма расчёта — в личном кабинете: ${site()}/#company\n\nДа, дому 3D`);
+              `Здравствуйте!\n\nНовый запрос на расчёт стоимости дома ${area} (${(l.client || {}).city || l.answers.city}).\n${(l.brief || []).slice(0, 4).join('\n')}\n${r.message ? '\nКомментарий: ' + r.message + '\n' : ''}\nЭскизный проект, техзадание и форма расчёта — в личном кабинете: ${site()}/#company\n\nДа! Дому`);
           }
           return json(res, Object.assign({}, l, { grade: grade(l), leadPrice: leadPrice(l), homeValue: homeValue(l) })), true;
         }
@@ -350,7 +350,7 @@ module.exports = function crm(ctx) {
             log({ published: 'опубликован', hidden: 'скрыт', blocked: 'заблокирован: ' + pr.blockReason, private: 'только в кабинете автора' }[d.status]);
             pr.status = d.status;
             const ow = users().find(x => x.id === pr.owner);
-            if (ow && d.status === 'blocked') mail(ow.email, `Проект «${pr.title}» снят с публикации`, `Здравствуйте!\n\nПроект «${pr.title}» снят модератором: ${pr.blockReason}.\nИсправьте проект в конструкторе и напишите нам — мы проверим ещё раз.\n\nДа, дому 3D`);
+            if (ow && d.status === 'blocked') mail(ow.email, `Проект «${pr.title}» снят с публикации`, `Здравствуйте!\n\nПроект «${pr.title}» снят модератором: ${pr.blockReason}.\nИсправьте проект в конструкторе и напишите нам — мы проверим ещё раз.\n\nДа! Дому`);
           }
           // верификация: оплачено → в работе (архитектор правит в конструкторе) → проверено или отклонено
           const VST = { requested: 'заявка', paid: 'оплачено', in_work: 'в работе', verified: 'проверено', rejected: 'отклонено', none: 'снята' };
@@ -363,8 +363,8 @@ module.exports = function crm(ctx) {
             v.log = (v.log || []).concat({ at: now(), by: u.name, text: VST[d.verify] + (note ? ': ' + note : '') });
             log('верификация: ' + VST[d.verify] + (note ? ' — ' + note : ''));
             const ow = users().find(x => x.id === pr.owner);
-            if (ow && d.verify === 'verified') mail(ow.email, `Проект «${pr.title}» проверен`, `Здравствуйте!\n\nАрхитектор и инженер «Да, дому 3D» проверили проект «${pr.title}»${v.fixed ? ' и внесли исправления' : ''}. В каталоге у него теперь отметка «Проверено».${note ? '\n\nКомментарий: ' + note : ''}\n\nЕсли вы измените проект, отметка снимется — верификацию можно будет заказать снова.\n\nДа, дому 3D`);
-            if (ow && d.verify === 'rejected') mail(ow.email, `Верификация проекта «${pr.title}»`, `Здравствуйте!\n\nПроект «${pr.title}» не прошёл верификацию${note ? ': ' + note : ''}.\nМенеджер свяжется с вами и расскажет, что поправить.\n\nДа, дому 3D`);
+            if (ow && d.verify === 'verified') mail(ow.email, `Проект «${pr.title}» проверен`, `Здравствуйте!\n\nАрхитектор и инженер «Да! Дому» проверили проект «${pr.title}»${v.fixed ? ' и внесли исправления' : ''}. В каталоге у него теперь отметка «Проверено».${note ? '\n\nКомментарий: ' + note : ''}\n\nЕсли вы измените проект, отметка снимется — верификацию можно будет заказать снова.\n\nДа! Дому`);
+            if (ow && d.verify === 'rejected') mail(ow.email, `Верификация проекта «${pr.title}»`, `Здравствуйте!\n\nПроект «${pr.title}» не прошёл верификацию${note ? ': ' + note : ''}.\nМенеджер свяжется с вами и расскажет, что поправить.\n\nДа! Дому`);
           }
           // исправления архитектора платформы: сохраняются в проект автора, пока идёт верификация
           if (d.project && d.project.poly) {
@@ -409,10 +409,10 @@ module.exports = function crm(ctx) {
           const kind = credits.KINDS[d.kind] ? d.kind : '', c = credits.issue(+d.n, email, u.name, str(d.note, 200), kind);
           if (!c) return send(res, 409, { ok: false, error: kind ? `Свободных кодов на ${credits.KINDS[kind]} нет — выпустите новые` : `Свободных кодов на ${+d.n} нет — выпустите новые` }), true;
           if (kind) {
-            const sent = await mail(email, `Код на ${credits.KINDS[kind]} — Да, дому 3D`, `Здравствуйте!\n\nСпасибо за оплату. Ваш код: ${c.code}\n\nВ личном кабинете на сайте «Да, дому 3D» у вашего проекта нажмите «${kind === 'ep' ? 'Эскизный проект PDF' : 'Файлы для ArchiCAD'}» и введите код — выгрузка откроется для этого проекта, повторные выгрузки после правок — без доплаты.\n\n${PUBLIC_URL}/#cab\n\nДа, дому 3D`);
+            const sent = await mail(email, `Код на ${credits.KINDS[kind]} — Да! Дому`, `Здравствуйте!\n\nСпасибо за оплату. Ваш код: ${c.code}\n\nВ личном кабинете на сайте «Да! Дому» у вашего проекта нажмите «${kind === 'ep' ? 'Эскизный проект PDF' : 'Файлы для ArchiCAD'}» и введите код — выгрузка откроется для этого проекта, повторные выгрузки после правок — без доплаты.\n\n${PUBLIC_URL}/#cab\n\nДа! Дому`);
             return json(res, { ok: true, code: c, sent: !!sent }), true;
           }
-          const sent = await mail(email, `Код на ${c.n} визуализаций — Да, дому 3D`, `Здравствуйте!\n\nСпасибо за покупку. Ваш код: ${c.code}\n\nВведите его в личном кабинете на сайте «Да, дому 3D» (раздел «Реалистичные визуализации») — на баланс начислится ${c.n} визуализаций.\n${PUBLIC_URL ? PUBLIC_URL + '/#cab' : ''}\n\nДа, дому 3D`);
+          const sent = await mail(email, `Код на ${c.n} визуализаций — Да! Дому`, `Здравствуйте!\n\nСпасибо за покупку. Ваш код: ${c.code}\n\nВведите его в личном кабинете на сайте «Да! Дому» (раздел «Реалистичные визуализации») — на баланс начислится ${c.n} визуализаций.\n${PUBLIC_URL ? PUBLIC_URL + '/#cab' : ''}\n\nДа! Дому`);
           return json(res, { ok: true, code: c, sent: !!sent }), true;
         }
         if (p === '/api/crm/viz/void' && M === 'POST') return credits.voidCode(d.code) ? json(res, { ok: true }) : send(res, 409, { ok: false, error: 'Код уже активирован или не найден' }), true;
@@ -458,7 +458,7 @@ module.exports = function crm(ctx) {
         const text = str(d.reply, 2000); if (!text) return send(res, 400, { ok: false, error: 'Пустой ответ' }), true;
         a.replies = (a.replies || []).concat({ from: 'manager', text, at: now() });
         writeJSON(COMP, cs);
-        if (a.bxId) await integrations.bxComment(a.bxId, 'Ответ платформы «Да, дому 3D»: ' + text);
+        if (a.bxId) await integrations.bxComment(a.bxId, 'Ответ платформы «Да! Дому»: ' + text);
         integrations.notify('askreply', { name: c.name, phone: c.phone, comment: text });
         return send(res, 200, { ok: true }), true;
       }

@@ -625,7 +625,7 @@ function bind() {
       const pid = (DK.Market.sketchId && DK.Market.sketchId()) || P.cloudId, lk = await DK.Market.unlocked(pid, 'ep');
       skLock = lk && !lk.ok ? lk.x : null; if (!lk) skLock = { none: true };
       const mark = (c) => { if (!skLock) return c.toDataURL('image/jpeg', 0.85); const t = document.createElement('canvas'); t.width = 1200; t.height = Math.round(1200 * c.height / c.width); const g = t.getContext('2d'); g.drawImage(c, 0, 0, t.width, t.height);
-        g.save(); g.translate(t.width / 2, t.height / 2); g.rotate(-0.5); g.font = '700 110px Manrope, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(25,49,123,.16)'; g.fillText('ОБРАЗЕЦ', 0, 0); g.font = '600 34px Manrope, sans-serif'; g.fillText('Да, дому 3D · выгрузка после оплаты', 0, 60); g.restore(); return t.toDataURL('image/jpeg', 0.8); };
+        g.save(); g.translate(t.width / 2, t.height / 2); g.rotate(-0.5); g.font = '700 110px Manrope, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(25,49,123,.16)'; g.fillText('ОБРАЗЕЦ', 0, 0); g.font = '600 34px Manrope, sans-serif'; g.fillText('Да! Дому · выгрузка после оплаты', 0, 60); g.restore(); return t.toDataURL('image/jpeg', 0.8); };
       $('#skSheets').innerHTML = skPages.map((c, i) => `<img src="${mark(c)}" alt="Лист ${i + 1}">`).join('');
       $$('#skSheets img').forEach(im => im.onclick = () => im.classList.toggle('big'));
       $('#skStep').textContent = `Готово: ${skPages.length} листов` + (skLock ? (skLock.none ? ' — образец; выгрузка PDF — из личного кабинета у сохранённого проекта' : ' — образец; PDF откроется после оплаты') : '');
@@ -790,8 +790,8 @@ function bindLead() {
   const pick = (el, key) => $$('.opt', el).forEach(b => b.onclick = () => { A[key] = b.dataset.k; seg(el, A[key], 'k'); $('#lErr').textContent = ''; });
   pick($('#lPlot'), 'plot'); pick($('#lSlope'), 'slope'); pick($('#lTerm'), 'term'); pick($('#lCls'), 'cls'); pick($('#lMat'), 'material'); pick($('#lSvc'), 'service');
   const rub = (v) => Number(v).toLocaleString('ru-RU') + ' ₽';
-  $('#lSvcR').textContent = 'Проект — компаниям вашего города, вам — отчёт о предложениях. ' + rub(C.reportPrice || 1500);
-  $('#lSvcF').textContent = 'Выбор компании, сравнение стоимости и технологий, график, договор. Данные закрыты до встречи. ' + rub(C.fullPrice || 14900) + ', компания вернёт при договоре';
+  $('#lSvcR').textContent = 'Проект — компаниям вашего города, вам — отчёт о предложениях. ' + rub(C.reportPrice || 2990);
+  $('#lSvcF').textContent = 'Поиск и предварительная проверка компаний, сравнение предложений, графиков и договоров. Данные закрыты до встречи. ' + rub(C.fullPrice || 25870);
   $('#lNext').onclick = next; $('#lBack').onclick = () => go(step - 1);
   const lbh = $('#lBackHome'); if (lbh) lbh.onclick = () => { $('#leadDlg').close(); page('project'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const pf = $('#partnerForm'); if (pf) pf.addEventListener('submit', async (e) => {

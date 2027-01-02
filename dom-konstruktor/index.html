@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Конструктор дома онлайн с 3D и сметой — Да, дому 3D</title>
+<title>Конструктор дома онлайн с 3D и сметой — Да! Дому</title>
 <meta name="description" content="Спланируйте свой дом: этажи, несущие стены, мокрые зоны, котельная, 3D-прогулка, фасад и кровля. Подбор строительной компании и архитектора.">
 <link rel="icon" href="brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5"><meta name="robots" content="noai, noimageai, noarchive">
-<meta property="og:type" content="website"><meta property="og:title" content="Конструктор дома онлайн с 3D и сметой — Да, дому 3D"><meta property="og:description" content="Спланируйте дом: этажи и мансарда, 3D-прогулка, участок по нормам, вилка стоимости тёплого контура. Подбор строительной компании."><meta property="og:locale" content="ru_RU"><meta property="og:image" content="/img/og.png">
+<meta property="og:type" content="website"><meta property="og:title" content="Конструктор дома онлайн с 3D и сметой — Да! Дому"><meta property="og:description" content="Спланируйте дом: этажи и мансарда, 3D-прогулка, участок по нормам, вилка стоимости тёплого контура. Подбор строительной компании."><meta property="og:locale" content="ru_RU"><meta property="og:image" content="/img/og.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Конструктор дома «Да, дому 3D»","url":"/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"ru-RU","description":"Бесплатный онлайн-конструктор частного дома: этажи и мансарда, несущие стены по пролётам плит, котельная по СП 402.1325800.2018, 3D-прогулка, фасад, участок с отступами по СП 53.13330, вилка стоимости тёплого контура.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},{"@type":"Organization","name":"Да, дому 3D","url":"/","logo":"/brand/icon-512.png?v=9"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Конструктор дома «Да! Дому»","url":"/","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"ru-RU","description":"Бесплатный онлайн-конструктор частного дома: этажи и мансарда, несущие стены по пролётам плит, котельная по СП 402.1325800.2018, 3D-прогулка, фасад, участок с отступами по СП 53.13330, вилка стоимости тёплого контура.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}},{"@type":"Organization","name":"Да! Дому","url":"/","logo":"/brand/icon-512.png?v=9"}]}</script>
 <link rel="stylesheet" href="brand/ld.css?v=3">
 <style>
-/* «Да, дому 3D»: токены из brand/ld.css (logika-doma/DESIGN_SYSTEM.md). Navy — бренд и главные действия, Blue — фокус и выбор,
+/* «Да! Дому»: токены из brand/ld.css (logika-doma/DESIGN_SYSTEM.md). Navy — бренд и главные действия, Blue — фокус и выбор,
    Cyan — активные узлы и «Проверено», Manrope — заголовки и числа, Inter — текст. Здесь — только привязка старых имён к токенам. */
 :root{--bg:var(--ld-soft-bg);--sheet:var(--ld-soft-bg);--panel:#fff;--ink:var(--ld-graphite);--muted:var(--ld-gray-600);--ink-3:var(--ld-gray-400);--line:var(--ld-tech-gray);
   --brand:var(--ld-navy);--brand-700:var(--ld-navy-700);--brand-soft:var(--ld-navy-50);--accent:var(--ld-blue);--accent-soft:var(--ld-blue-50);--ok:var(--ld-green);--warn:var(--ld-orange);--err:var(--ld-coral);
@@ -514,13 +514,13 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 <body class="v-plan">
 <div id="app">
   <div class="ctor-brand" id="ctorBrand">
-    <a href="/" target="_blank" rel="noopener" aria-label="Да, дому 3D — открыть сайт"><img src="brand/logo-horizontal.svg?v=9" alt="Да, дому 3D"></a>
+    <a href="/" target="_blank" rel="noopener" aria-label="Да! Дому — открыть сайт"><img src="brand/logo-horizontal.svg?v=9" alt="Да! Дому"></a>
     <span class="sp"></span>
     <span class="muted" style="font-size:12.5px">Бесплатный конструктор дома</span>
     <a class="btn sm" href="/" target="_blank" rel="noopener">Открыть в полном окне</a>
   </div>
   <header class="top">
-    <div class="top-l"><a class="logo" href="/" aria-label="Да, дому 3D — на главную"><img class="logo-img" src="brand/logo-horizontal.svg?v=9" alt="Да, дому 3D"></a><a class="top-phone" id="topPhone" hidden></a></div>
+    <div class="top-l"><a class="logo" href="/" aria-label="Да! Дому — на главную"><img class="logo-img" src="brand/logo-horizontal.svg?v=9" alt="Да! Дому"></a><a class="top-phone" id="topPhone" hidden></a></div>
     <nav class="main" aria-label="Разделы">
       <button data-page="home" aria-current="page">Главная</button>
       <button data-page="project">3D конструктор</button>
@@ -535,7 +535,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
   <!-- конструктор -->
   <main class="page" id="page-home">
 
-    <section class="hero-home" id="hero" aria-label="Да, дому 3D"></section>
+    <section class="hero-home" id="hero" aria-label="Да! Дому"></section>
     <section class="home-sec" id="about" aria-label="О проекте"></section>
     
     <section class="home-sec" id="steps" aria-label="5 шагов к дому"></section>
@@ -846,7 +846,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
     </div>
   </main>
   <footer class="site-foot"><div class="foot-grid">
-    <div><a class="logo" href="/"><img class="logo-img" src="brand/logo-horizontal.svg?v=9" alt="Да, дому 3D"></a><p>— технологичная платформа для выбора проектов, настройки и поиска проверенных подрядчиков.</p></div>
+    <div><a class="logo" href="/"><img class="logo-img" src="brand/logo-horizontal.svg?v=9" alt="Да! Дому"></a><p>— технологичная платформа для выбора проектов, настройки и поиска проверенных подрядчиков.</p></div>
     <div><h4>Сервис</h4><a href="/">Конструктор дома</a><a href="/uslugi/podbor-stroitelnoj-kompanii/">Подбор строителя</a><a href="/uslugi/eskiznyj-proekt/">Эскизный проект</a><a href="/uslugi/raschet-stoimosti-doma/">Расчёт стоимости</a><a href="#projects">Каталог проектов</a></div>
     <div><h4>Компаниям</h4><a href="/uslugi/dlya-stroitelnyh-kompanij/">Заявки для строителей</a><a href="#company">Кабинет компании</a><a href="#join">Регистрация исполнителя</a><a href="#cab">Архитекторам</a></div>
     <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="#how">Как это работает</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы</a><a href="/kontakty/">Контакты</a><a href="/politika/">Политика обработки персональных данных</a><a href="/dokumenty/oferta-programma-rekomendacij/">Публичная оферта — Программа рекомендаций</a></div>
@@ -884,7 +884,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
       <label class="fld">Пожелания<textarea id="lNote" rows="3" placeholder="Гараж, сауна, терраса, кабинет…"></textarea></label>
       <b>Как работаем со строительными компаниями</b>
       <div class="opts svc" id="lSvc"><button type="button" class="opt" data-k="report">Рассылка и отчёт вам о предложениях компаний<small id="lSvcR">1 500 ₽</small></button><button type="button" class="opt" data-k="full">Полное сопровождение<small id="lSvcF">Выбор компании, сравнение стоимости и технологий, график строительства, договор — 14 900 ₽</small></button></div>
-      <details class="more"><summary>Чем отличаются</summary><b>Рассылка и отчёт.</b> Разошлём проект строительным компаниям вашего города, соберём расчёты и пришлём вам отчёт о предложениях. После отчёта ваши данные могут быть раскрыты заинтересованным компаниям по их запросу.<br><br><b>Полное сопровождение.</b> Выберем компанию, сравним стоимость и технологии строительства, согласуем график и договор. Ваши данные конфиденциальны и раскрываются только тогда, когда вы готовы встретиться с компанией. При подписании договора строительная компания компенсирует вам эту сумму.</details>
+      <details class="more"><summary>Чем отличаются</summary><b>Рассылка и отчёт.</b> Разошлём проект строительным компаниям вашего города, соберём расчёты и пришлём вам отчёт о предложениях. После отчёта ваши данные могут быть раскрыты заинтересованным компаниям по их запросу.<br><br><b>Полное сопровождение.</b> Выберем компанию, сравним стоимость и технологии строительства, согласуем график и договор. Ваши данные конфиденциальны и раскрываются только тогда, когда вы готовы встретиться с компанией.</details>
       <label class="chk"><input type="checkbox" id="lAgree"><span>Даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие на обработку персональных данных</a> и звонок по заявке, принимаю <a href="/politika/" target="_blank">политику обработки персональных данных</a>; условия услуг — в <a href="/dokumenty/dogovor-uslug/" target="_blank">договоре</a></span></label>
     </section>
     <section data-step="4" class="q" hidden>
@@ -1047,6 +1047,8 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 <script src="js/app.js"></script>
 <script src="js/viz.js"></script>
 <script src="js/tour.js"></script>
+<script src="js/akrates.js"></script>
+<script src="js/roadmap.js"></script>
 </body>
 <style>
 #workBand{padding-top:40px}
@@ -1062,7 +1064,7 @@ h1{text-transform:uppercase;letter-spacing:.01em}
 .numi b{font:600 13px var(--text);color:var(--ld-cyan,#26C6C8);padding-top:4px}
 .numi h3{font-size:19px;margin:0 0 6px}
 .numi p{margin:0;font-size:14.5px;line-height:1.5;color:#5B6272}
-/* «Что можно сделать с Да, дому 3D» */
+/* «Что можно сделать с Да! Дому» */
 .can-t{font-size:clamp(26px,2.8vw,38px);margin:0 0 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .can-t img{height:.82em;width:auto;display:block}
 .can-sub{font:600 16px var(--display);color:var(--brand);margin:0 0 10px}
@@ -1209,7 +1211,7 @@ body{color:var(--vk-ink)}
 </style>
 
 <style>
-/* бренд «Да, дому 3D»: акцент #1099E5, скругление кнопок 128 */
+/* бренд «Да! Дому»: акцент #1099E5, скругление кнопок 128 */
 :root{--ld-navy:#1099E5;--ld-navy-700:#0C7EC6;--ld-navy-900:#0965A3;--ld-navy-50:#E7F4FD}
 .btn,.btn.big,.btn.sm,.btn.primary,.btn.gold,.btn.w,.btn.ow{border-radius:128px !important}
 .btn.primary,.btn.gold{background:#1099E5;border-color:transparent;transition:background-color .25s ease,box-shadow .25s ease,transform .12s ease}

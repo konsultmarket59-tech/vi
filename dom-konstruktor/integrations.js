@@ -86,7 +86,7 @@ ${d.comment || ''}
     async bitrix24(s, event, d) {
       const base = `https://${s.domain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/rest/${s.userId}/${s.token}/`;
       const fields = {
-        TITLE: subjectOf(event, d), NAME: d.name || '', SOURCE_ID: 'WEB', SOURCE_DESCRIPTION: 'Да, дому 3D',
+        TITLE: subjectOf(event, d), NAME: d.name || '', SOURCE_ID: 'WEB', SOURCE_DESCRIPTION: 'Да! Дому',
         COMMENTS: textOf(event, d),
       };
       if (d.phone) fields.PHONE = [{ VALUE: d.phone, VALUE_TYPE: 'WORK' }];
