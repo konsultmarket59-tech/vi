@@ -96,7 +96,7 @@ function bindAuth() {
 
 /* ---------- верификация: значок на карточке, статус в кабинете ---------- */
 const VPRICE = () => money(DK.CONFIG.verifyPrice || 15000);
-const isVer = (x) => !!(x.verify && x.verify.status === 'verified');
+const isVer = (x) => !!(x.verify && x.verify.status === 'verified' && !(x.quality && +x.quality.errs > 0));
 const VBADGE = () => `<span class="verified" title="Планировку проверили архитектор и инженер платформы и при необходимости исправили">${DK.icon ? DK.icon('badge-check', 16) : ''}Проверено</span>`;
 const VSTATUS = { requested: 'заявка принята, ждёт оплаты', paid: 'оплачено, скоро возьмём в работу', in_work: 'архитектор и инженер проверяют проект', verified: 'проверено', rejected: 'отклонено — менеджер расскажет, что поправить', outdated: 'проект изменён после проверки — отметка снята', none: 'отметка снята' };
 
@@ -187,8 +187,8 @@ async function renderProjects() {
   let list;
   try { list = await api(`/api/projects?sort=${flt.sort}&q=${encodeURIComponent(flt.q)}`); }
   catch (e) { el.innerHTML = `<div class="empty"><b>Каталог проектов на сервере площадки</b><p>${esc(e.message)}. Здесь появятся проекты пользователей и архитекторов с ценой и рейтингом.</p></div>`; return; }
-  const all = list.length; list = list.filter(x => DK.qfMatch(x, flt));
-  if (!list.length) { el.innerHTML = all ? '<div class="empty"><b>Нет проектов по этим условиям</b><p>Смягчите фильтр — или спроектируйте свой дом в конструкторе.</p></div>' : '<div class="empty"><b>Пока пусто</b><p>Опубликуйте свою планировку первым — кнопка «Опубликовать проект» в конструкторе.</p></div>'; return; }
+  const all = list.length; list = list.filter(x => x.cover && !(x.quality && +x.quality.errs > 0)).filter(x => DK.qfMatch(x, flt));
+  if (!list.length) { el.innerHTML = all ? '<div class="empty"><b>Нет проектов по этим условиям</b><p>Смягчите фильтр — или спроектируйте свой дом в конструкторе.</p></div>' : '<div class="empty"><b>Пока пусто</b><p>Подходящих проектов с превью сейчас нет. Откройте конструктор, чтобы собрать свой дом.</p></div>'; return; }
   el.innerHTML = list.map(DK.projCard).join('');
   $$('.pcard2', el).forEach(a => { a.onclick = () => openProject(a.dataset.id); a.onkeydown = (e) => { if (e.key === 'Enter') a.click(); }; });
 }
@@ -201,7 +201,7 @@ async function openProject(id) {
     ${x.about ? `<p>${esc(x.about)}</p>` : ''}
     ${isVer(x) ? `<div class="box vbox">${DK.icon ? DK.icon('badge-check', 20) : ''}<div><b>Проверено платформой</b><span>Архитектор и инженер «Да! Дому» проверили планировку и конструктив${x.verify.fixed ? ' и внесли исправления' : ''}.</span></div></div>` : ''}
     <div class="row">${stars(x.rating.avg, x.id, true)}<span class="muted" id="prRate">${x.rating.n ? x.rating.avg.toFixed(1) + ' из 5 · оценок: ' + x.rating.n : 'Оцените проект'}</span></div>
-    <div class="box"><b>${money(x.price)}</b><span>${x.license === 'build' ? 'Право построить по эскизу: автор передаёт эскизный проект для строительства одного дома.' : 'Эскизный проект для ознакомления и доработки с архитектором.'} Оплата и передача — через площадку.</span></div>
+    <div class="box"><b>Эскиз: для обсуждения и сравнения</b><span><b>${money(x.price)}</b> · Эскизный проект${x.license === 'build' ? ' одного дома от автора' : ''} для ознакомления, сравнения и доработки с архитектором. Не является рабочей документацией: строить по одному эскизу нельзя. Оплата и передача — через площадку.</span></div>
     <div class="nav">${x.project ? '<button class="btn" id="prOpen">Открыть в конструкторе</button>' : '<span class="muted">Файл проекта откроется после оплаты.</span>'}<button class="btn gold" id="prReq">${x.price ? 'Запросить эскизный проект' : 'Связаться с автором'}</button></div>
     <form id="prForm" class="q" data-guard hidden>${DK.guard.trap}<div class="row2"><label class="fld">Имя<input name="name" value="${esc(user ? user.name : '')}" required></label><label class="fld">Телефон<input name="phone" type="tel" value="${esc(user ? user.phone : '')}" required></label></div>
       <label class="fld">Что доработать<textarea name="comment" rows="2" placeholder="Например: добавить гараж, сделать 3 спальни"></textarea></label>
@@ -245,7 +245,7 @@ const EP_LIST = ['Титульный лист с видом дома и ключ
 const CAD_LIST = ['IFC — модель для ArchiCAD, Revit, Renga: стены, перекрытия, окна, двери, помещения с площадями', 'DXF — для ArchiCAD, AutoCAD, nanoCAD: каждый этаж на своём листе А3 с рамкой и штампом',
   'Слои: стены, перегородки, проёмы, помещения, размеры, экспликация — включаются и выключаются', 'Наружные и внутренние размеры — по вашему выбору при выгрузке'];
 let unlockSet = null;
-const EPI = (n) => (window.__EP_IMG && window.__EP_IMG[n]) || 'brand/img/ep/' + n + '.jpg'; // в однофайловом просмотре картинки встроены
+const EPI = (n) => (window.__EP_IMG && window.__EP_IMG[n]) || 'brand/img/ep/' + n + '.jpg?v=20270102'; // в однофайловом просмотре картинки встроены
 function openPay(kind, x, after) {
   let d = $('#payDlg');
   if (!d) { d = document.createElement('dialog'); d.id = 'payDlg'; d.className = 'pay-dlg'; document.body.appendChild(d); }
@@ -261,9 +261,11 @@ function openPay(kind, x, after) {
     ${ep ? '<p class="muted" style="margin:10px 0 0">Проектное решение создано автоматизированной системой и является эскизом — не руководством к строительству: требует архитектурной и инженерной проработки.</p>' : ''}
   </form>`;
   d.showModal();
+  const payLink = d.querySelector('a.btn.primary[href]'); if (payLink) payLink.addEventListener('click', () => { if (ep && DK.track) DK.track('pdf_purchase_started', { kind }); });
+  if (ep && DK.track) DK.track('pdf_paywall_viewed', { projectId: x.id || '' });
   $$('.pay-g img', d).forEach(im => im.onclick = () => window.open(im.src, '_blank'));
   const prev = $('#payPreview', d); if (prev) prev.onclick = () => { d.close(); openSketchFor(x.id, x.mine !== false); };
-  const ask = $('#payAsk', d); if (ask) ask.onclick = async () => { ask.disabled = true; try { await api('/api/my/project/' + x.id, { payRequest: kind }); ask.textContent = 'Запрос отправлен — ждите письмо'; } catch (e) { $('#payErr', d).textContent = e.message; ask.disabled = false; } };
+  const ask = $('#payAsk', d); if (ask) ask.onclick = async () => { if (DK.track) DK.track('pdf_purchase_started', { kind }); ask.disabled = true; try { await api('/api/my/project/' + x.id, { payRequest: kind }); ask.textContent = 'Запрос отправлен — ждите письмо'; } catch (e) { $('#payErr', d).textContent = e.message; ask.disabled = false; } };
   $('#payGo', d).onclick = async () => {
     const code = $('#payCode', d).value.trim(); if (!code) { $('#payErr', d).textContent = 'Введите код из письма'; return; }
     try { await api('/api/my/project/' + x.id, { unlock: { kind, code } }); d.close(); DK.toast && DK.toast(ep ? 'Эскизный проект открыт — можно выгружать' : 'Файлы для ArchiCAD открыты — можно выгружать'); lockCache = null; if (after) after(); else renderCab(); }
@@ -350,7 +352,7 @@ async function renderCab() {
         <label class="fld">Скан диплома и документов (PDF, JPG, PNG, до 8 МБ)<input type="file" name="docs" accept=".pdf,.jpg,.jpeg,.png" multiple required></label>
         <div class="nav"><span class="err-t" id="arErr"></span><button class="btn primary" type="submit">Отправить на проверку</button></div></form></details>` : ''}
       <div class="row"><button class="btn" id="cabPub">Сохранить текущий проект</button><button class="btn ghost" id="cabOut">Выйти</button></div></div>
-    <div class="card"><h2>Мои проекты</h2>${d.projects.length ? d.projects.map(proj).join('') : '<div class="muted">Пока нет сохранённых проектов. В конструкторе нажмите «Опубликовать проект» — можно сохранить только в кабинет, без каталога.</div>'}
+    <div class="card"><h2>Мои проекты</h2>${d.projects.length ? d.projects.map(proj).join('') : '<div class="muted">Пока нет сохранённых проектов. В конструкторе нажмите «Сохранить в кабинет» — проект сохранится приватно, без публикации в каталоге.</div>'}
       ${d.shared && d.shared.length ? `<h2 style="margin-top:16px">Проекты клиентов</h2><div class="muted">Заказчики добавили вас архитектором — можно открыть проект и выгрузить файлы.</div>${d.shared.map(shared).join('')}` : ''}
       ${d.asked.length ? `<h2 style="margin-top:16px">Мои запросы</h2>${d.asked.map(a => `<div class="mine"><b>${esc(a.title)}</b> <span class="muted">${money(a.price)} · ${a.granted ? 'доступ открыт' : 'ждёт оплаты'}</span></div>`).join('')}` : ''}
     </div></div>`;

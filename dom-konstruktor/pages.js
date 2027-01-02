@@ -5,6 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
+const PUB = require('./project-public.js'), CT = require('./js/clean-text.js');
 module.exports = function pages(ctx) {
   const { send, PUBLIC_URL, ROOT, DATA } = ctx;
   const C = require('./content.js');
@@ -13,7 +14,7 @@ module.exports = function pages(ctx) {
   const store = ctx.cms || require('./cms-store.js')(DATA, C, cfg);
   const BRAND = cfg.brand || 'Да! Дому';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const base = (req) => PUBLIC_URL || ('https://' + ((req && req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || 'localhost'));
+  const base = (req) => { const h = req && req.headers || {}, host = h['x-forwarded-host'] || h.host || 'localhost'; const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(host); const proto = (h['x-forwarded-proto'] || (local ? 'http' : 'https')).split(',')[0].trim(); return PUBLIC_URL || (proto + '://' + host); };
   const fmtDate = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
   const readJ = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
   /* код онлайн-консультанта (например, Битрикс24) из CRM → Интеграции; только <script> и <iframe>, без javascript: */
@@ -57,23 +58,27 @@ module.exports = function pages(ctx) {
   const SERVICE_ICON = { 'konstruktor-doma': 'layout-grid', 'podbor-stroitelnoj-kompanii': 'users', 'eskiznyj-proekt': 'file-text', 'raschet-stoimosti-doma': 'calculator', 'dlya-stroitelnyh-kompanij': 'building-2', 'dorabotka-eskiza-arhitektorom': 'compass' };
   const navA = (href, key, cur, t) => `<a href="${href}"${cur === key ? ' aria-current="page"' : ''}>${t}</a>`;
   const header = (cur) => { const S = store.site();
+    const phoneHtml = S.phone ? `<a class="top-phone" href="tel:${esc(String(S.phone).replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : `<a class="top-phone" href="/uslugi/#finConsult">Консультация</a>`;
     return `<header class="site-top"><div class="wrap">
-  <div class="top-l"><a class="logo" href="/" aria-label="${esc(BRAND)} — на главную">${LOGO(38)}</a>${S.phone ? `<a class="top-phone" href="tel:${esc(String(S.phone).replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : ''}</div>
-  <nav class="site-nav" aria-label="Разделы">${navA('/#project', 'project', cur, '3D конструктор')}${navA('/proekty/', 'proekty', cur, 'Проекты')}${navA('/#builders', 'builders', cur, 'Подрядчики')}${navA('/uslugi/', 'uslugi', cur, 'Услуги')}${navA('/blog/', 'blog', cur, 'Блог')}${navA('/o-nas/', 'o-nas', cur, 'О нас')}</nav>
+  <div class="top-l"><a class="logo" href="/" aria-label="${esc(BRAND)} — на главную">${LOGO(38)}</a>${phoneHtml}</div>
+  <nav class="site-nav" id="siteNav" aria-label="Разделы">${navA('/#project', 'project', cur, 'Конструктор')}${navA('/proekty/', 'proekty', cur, 'Готовые проекты')}${navA('/uslugi/', 'uslugi', cur, 'Услуги и цены')}${navA('/#how', 'how', cur, 'Как это работает')}${navA('/blog/', 'blog', cur, 'Блог')}<a href="/uslugi/dlya-stroitelnyh-kompanij/" class="only-mobile">Строителям и архитекторам</a></nav>
   <div class="top-r"><details class="cab"><summary class="btn ghost sm">${ic('user', 16)}Кабинет</summary><div class="cab-menu"><a href="/#cab">Для клиентов</a><a href="/#company">Для строительных компаний</a><a href="/#cab">Для архитекторов</a><a href="/crm.html">Вход для сотрудников</a></div></details>
-  <a class="btn primary sm" href="/#lead">Подобрать подрядчика</a></div>
+  <a class="btn primary sm hdr-cta-link" href="/#project">Собрать дом бесплатно</a>
+  <button class="nav-burger" type="button" data-burger aria-controls="siteNav" aria-expanded="false" aria-label="Открыть меню"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 </div></header>`; };
+
   function footer() {
     const S = store.site(), extra = store.all().filter(r => r.custom && r.inMenu && pub(r));
     const soc = [['vk', 'ВКонтакте'], ['telegram', 'Telegram'], ['whatsapp', 'WhatsApp'], ['max', 'MAX'], ['youtube', 'YouTube'], ['dzen', 'Дзен']].filter(([k]) => S[k]).map(([k, n]) => `<a href="${url(S[k])}" rel="noopener" target="_blank">${n}</a>`).join('');
+    const legalLine = S.legal && S.legal !== 'Служба подбора' ? S.legal : '';
     return `<footer class="site-foot"><div class="foot-grid">
   <div><a class="logo" href="/">${LOGO(32)}</a>
-    <p>${esc(S.footerNote || '— технологичная платформа для выбора проектов, настройки и поиска проверенных подрядчиков.')}</p>${soc ? `<div class="soc">${soc}</div>` : ''}</div>
-  <div><h4>Сервис</h4><a href="/">Конструктор дома</a><a href="/uslugi/podbor-stroitelnoj-kompanii/">Подбор подрядчика</a><a href="/uslugi/eskiznyj-proekt/">Эскизный проект</a><a href="/uslugi/raschet-stoimosti-doma/">Расчёт стоимости</a><a href="/proekty/">Каталог проектов</a></div>
-  <div><h4>Компаниям</h4><a href="/uslugi/dlya-stroitelnyh-kompanij/">Заявки для подрядчиков</a><a href="/#company">Кабинет компании</a><a href="/#join">Регистрация исполнителя</a><a href="/#cab">Архитекторам</a></div>
-  <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы</a><a href="/kontakty/">Контакты</a>${extra.map(r => `<a href="${r.path}">${esc(r.name || r.title)}</a>`).join('')}<a href="/politika/">Политика обработки персональных данных</a><a href="/dokumenty/oferta-programma-rekomendacij/">Публичная оферта — Программа рекомендаций</a></div>
-  <div><h4>Контакты</h4>${S.phone ? `<a href="tel:${esc(S.phone.replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}<span>${esc(S.city)}</span>${S.address ? `<span>${esc(S.address)}</span>` : ''}${S.hours ? `<span>${esc(S.hours)}</span>` : ''}</div>
-</div><div class="foot-legal">© ${new Date().getFullYear()} ${esc(S.legal && S.legal !== BRAND ? S.legal + ' · ' + BRAND : BRAND)}${S.inn ? ', ИНН ' + esc(S.inn) : ''}. Расчёты на сайте — предварительные и не заменяют проект. Пролёты, котельная и отступы проверяются упрощённо.</div></footer>`;
+    <p>${esc(S.footerNote || '— бесплатный онлайн-конструктор эскиза частного дома с 3D, ориентиром стоимости тёплого контура и сопровождением до выбора строителя.')}</p>${soc ? `<div class="soc">${soc}</div>` : ''}</div>
+  <div><h4>Сервис</h4><a href="/#project">Конструктор дома</a><a href="/uslugi/">Услуги и цены</a><a href="/uslugi/podbor-stroitelnoj-kompanii/">Подбор подрядчика</a><a href="/uslugi/eskiznyj-proekt/">Эскизный проект</a><a href="/uslugi/raschet-stoimosti-doma/">Расчёт стоимости</a><a href="/proekty/">Каталог проектов</a></div>
+  <div><h4>Партнёрам</h4><a href="/uslugi/dlya-stroitelnyh-kompanij/">Строительным компаниям</a><a href="/#company">Кабинет компании</a><a href="/#join">Регистрация исполнителя</a><a href="/#cab">Архитекторам</a></div>
+  <div><h4>Информация</h4><a href="/blog/">Блог</a><a href="/#how">Как это работает</a><a href="/o-nas/">О нас</a><a href="/dokumenty/">Документы и реквизиты</a><a href="/kontakty/">Контакты</a>${extra.map(r => `<a href="${r.path}">${esc(r.name || r.title)}</a>`).join('')}<a href="/politika/">Политика обработки персональных данных</a><a href="/dokumenty/oferta-programma-rekomendacij/">Публичная оферта — Программа рекомендаций</a></div>
+  <div><h4>Контакты</h4>${S.phone ? `<a href="tel:${esc(S.phone.replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : ''}${S.email ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ''}<span>${esc(S.city)}</span>${S.address ? `<span>${esc(S.address)}</span>` : ''}${S.hours ? `<span>${esc(S.hours)}</span>` : ''}${legalLine ? `<span>${esc(legalLine)}${S.inn ? ', ИНН ' + esc(S.inn) : ''}</span>` : ''}${!S.phone && !S.email ? '<a href="/uslugi/#finConsult">Оставить заявку</a>' : ''}</div>
+</div><div class="foot-legal">© ${new Date().getFullYear()} ${esc(legalLine && legalLine !== BRAND ? legalLine + ' · ' + BRAND : BRAND)}${!legalLine && S.inn ? ', ИНН ' + esc(S.inn) : ''}. Расчёты на сайте — предварительные и не заменяют проект. Пролёты, котельная и отступы проверяются упрощённо.</div></footer>`;
   }
 
   /* ---------- микроразметка ---------- */
@@ -138,18 +143,18 @@ module.exports = function pages(ctx) {
   function page(req, r, o) {
     const b = base(req), canon = b + r.path, S = store.site();
     const title = r.seoTitle || `${r.title} — ${BRAND}`, desc = r.desc || r.lead || '';
-    const og = r.ogImage || r.cover || '/img/og.png';
+    const og = r.ogImage || r.cover || '/img/og.jpg';
     const ld = { '@context': 'https://schema.org', '@graph': [org(b), { '@type': 'WebSite', '@id': b + '/#site', url: b + '/', name: BRAND, inLanguage: 'ru-RU', publisher: { '@id': b + '/#org' } }].concat(o.ld || [], [faqLd(r)]).filter(Boolean) };
     return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${r.keywords ? `<meta name="keywords" content="${esc(r.keywords)}">` : ''}<link rel="canonical" href="${esc(canon)}">
 <meta property="og:type" content="${r.kind === 'post' ? 'article' : 'website'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canon)}"><meta property="og:site_name" content="${esc(BRAND)}"><meta property="og:locale" content="ru_RU"><meta property="og:image" content="${esc(/^https?:/.test(og) ? og : b + og)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${r.noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large, noai, noimageai'}">
 ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : ''}
-<link rel="icon" href="/brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5"><link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="icon" href="/brand/favicon-32.png?v=9" type="image/png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=9"><meta name="theme-color" content="#1099E5">
 <link rel="stylesheet" href="/brand/ld.css?v=3">
-<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/pages.css"><link rel="stylesheet" href="/css/ux-base.css">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>${metrika(S)}${social(S, true)}</head>
-<body>${o.draft ? '<div class="draft-bar">Предпросмотр — страница ещё не опубликована</div>' : ''}${header(o.cur)}<main class="page${o.wide ? ' wide' : ''}">${o.hero || ''}<div class="wrap">${o.body}</div></main>${footer()}${chatCode()}</body></html>`;
+<body>${o.draft ? '<div class="draft-bar">Предпросмотр — страница ещё не опубликована</div>' : ''}${header(o.cur)}<main class="page${o.wide ? ' wide' : ''}">${o.hero || ''}<div class="wrap">${o.body}</div></main>${footer()}${chatCode()}<script src="/js/clean-text.js"></script><script src="/js/analytics.js"></script><script src="/js/site-menu.js"></script></body></html>`;
   }
   // окно подписки на соцсети: ссылки и тексты из «Настроек сайта»
   const SOC = [['vk', 'ВКонтакте'], ['telegram', 'Telegram'], ['whatsapp', 'WhatsApp'], ['max', 'MAX'], ['youtube', 'YouTube'], ['dzen', 'Дзен']];
@@ -159,7 +164,7 @@ ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVeri
     const cfg = { on: true, links, title: S.socialTitle || '', text: S.socialText || '', delay: +S.socialDelay || 30 };
     return `<script>window.__SOCIAL=${JSON.stringify(cfg).replace(/</g, '\\u003c')}</script>` + (withJs ? '<script src="/js/social.js" defer></script>' : '');
   };
-  const metrika = (S) => /^\d{5,12}$/.test(String(S.metrika || '')) ? `<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(${S.metrika},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>` : '';
+  const metrika = (S) => /^\d{5,12}$/.test(String(S.metrika || '')) ? `<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");window.__YM_ID=${S.metrika};ym(${S.metrika},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>` : '';
 
   const list = (kind) => store.all().filter(r => r.kind === kind && pub(r));
   const posts = () => list('post').filter(r => !r.lk).sort((a, c) => String(c.date || '').localeCompare(String(a.date || '')));
@@ -173,58 +178,192 @@ ${S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVeri
   function render(req, r, draft) {
     const b = base(req);
     if (r.path === '/uslugi/') {
-      const items = [['Главная', '/'], ['Услуги', '/uslugi/']], sv = list('service');
-      let packs = null; try { packs = JSON.parse(fs.readFileSync(path.join(DATA, 'viz-settings.json'), 'utf8')).packs; } catch (e) { /* по умолчанию */ }
-      const ST = require('./js/steps.js')(Object.assign({}, cfg, { verifyPrice: +process.env.VERIFY_PRICE || cfg.verifyPrice, sketchPrice: +process.env.SKETCH_PRICE || cfg.sketchPrice, cadPrice: +process.env.CAD_PRICE || cfg.cadPrice, vizPacks: packs && packs.length ? packs : null }), store.texts ? store.texts() : {});
-      const A = require('./js/akrates.js'), rubA = A.rub;
-      const rOptHtml = A.GROUPS.map(g => `<optgroup label="${esc(g.grp)}">${g.items.map(it => `<option value="${esc(it.n)}" ${it.n === 'Пермский край' ? ' selected' : ''}>${esc(it.n)}</option>`).join('')}</optgroup>`).join('');
-      const rateRows = A.GROUPS.map(g => `<tr class="rt-grp"><td colspan="3"><b>${esc(g.grp)}</b></td></tr>` + g.items.map(it => `<tr><td>${esc(it.n)}</td><td><b>${it.rate.toLocaleString('ru-RU')} ₽/м²</b></td><td>${esc(it.rng)}${it.flag === 2 ? ' · не типичная ставка' : ''}</td></tr>`).join('')).join('');
-      const akrSpan = '<span class="js-akr-rate">ставка зависит от региона — выберите регион в калькуляторе ниже</span>';
-      const stageCard = (id, t, html) => `<article class="us-card" id="etap-${id}" style="margin-bottom:14px"><h3>${esc(t)}</h3>${html}</article>`;
-      const bodyHtml = [
-        `<div class="us-note-box" style="margin-top:22px"><p style="margin:0 0 10px">Но между эскизом и готовым домом находится целый процесс: профессиональная проверка, проектирование, инженерные расчёты, подготовка рабочей документации, выбор строительной компании, финансирование и заключение договора.</p><p style="margin:0"><b>Вы можете организовать этот процесс самостоятельно или пройти его вместе с нами.</b></p></div>`,
-        `<section class="us-sec" id="lk-features"><h2>Что вы получаете в личном кабинете</h2><p>После регистрации и сохранения проекта вам станут доступны следующие возможности.</p><div class="us-grid">` +
-          `<article class="us-card"><h3>Эскизный проект в PDF</h3><p>Комплект из 13 листов формата А3. В зависимости от конфигурации дома в него входят:</p><ul><li>титульный лист;</li><li>общие данные и технико-экономические показатели;</li><li>планы этажей с осями, размерами и обозначениями помещений;</li><li>экспликация помещений;</li><li>обозначения и ведомость проёмов;</li><li>схема размещения дома на участке;</li><li>разрез с высотными отметками;</li><li>фасады в осях;</li><li>3D-виды дома;</li><li>техническое описание и исходные данные для дальнейшей работы.</li></ul><p>Этот комплект можно показать семье, архитектору или строительной компании.</p><span class="price">Просмотр онлайн — бесплатно; выгрузка PDF — 2 990 ₽</span></article>` +
-          `<article class="us-card"><h3>Файлы для дальнейшей работы</h3><p>Выгрузки для передачи специалисту помогают продолжить работу с проектом, не восстанавливая его заново по картинкам.</p><span class="price">2 990 ₽ (IFC, DXF)</span></article>` +
-          `<article class="us-card"><h3>Проверка эскиза профессиональным архитектором</h3><p>Архитектор изучит созданный вами проект, обратит внимание на спорные решения и предложит необходимые корректировки в согласованном объёме услуги.</p><span class="price">${(ST[2].price.find(x => /Проверка/i.test(x[0])) || ['', '14 900 ₽'])[1]}</span></article>` +
-          `<article class="us-card"><h3>Реалистичные визуализации</h3><p>Помогут представить внешний облик дома, материалы фасадов и его восприятие в окружении участка.</p><span class="price">Первая визуализация бесплатно при регистрации</span></article>` +
-          `<article class="us-card"><h3>Расчёт условий ипотеки</h3><p>Можно предварительно оценить доступные сценарии финансирования. Решение о выдаче кредита и окончательные условия определяет банк.</p><a href="/#calc" target="_blank">Открыть калькулятор ипотеки →</a></article>` +
-          `<article class="us-card"><h3>Консультация менеджера</h3><p>Поможем разобраться, какой этап вам нужен сейчас, какие услуги можно заказать отдельно и как организовать дальнейшую работу.</p><a href="#finConsult">Получить бесплатную консультацию →</a></article>` +
-        `</div></section>`,
-        `<section class="us-sec" id="why-check"><h2>Почему эскиз необходимо проверить</h2><p>Автоматические проверки помогают заметить часть ошибок ещё во время работы с конструктором. Однако сервис не располагает всеми исходными данными и не заменяет профессиональное проектирование.</p><p>Архитектору и другим специалистам может потребоваться проверить:</p><div class="us-card"><ul style="columns:2;column-gap:32px"><li>соответствие планировки вашим потребностям;</li><li>несущие стены, пролёты и расположение лестницы;</li><li>размеры и размещение проёмов;</li><li>мокрые зоны, вентиляцию и инсоляцию;</li><li>рельеф и допустимое размещение дома на участке;</li><li>геологические условия и уровень грунтовых вод;</li><li>снеговые, ветровые и другие региональные нагрузки;</li><li>устройство фундамента, перекрытий и кровли;</li><li>необходимые инженерные решения.</li></ul></div><p><b>Проверка эскиза снижает риск ошибок на следующих этапах, но не превращает его в документацию для строительства.</b></p></section>`,
-        `<section class="us-sec" id="roadmap-steps"><h2>Дорожная карта: от эскиза до начала строительства</h2><div class="us-steps">` +
-          stageCard(1, 'Этап 1. Проверка и доработка эскиза', '<p>Вы передаёте эскиз архитектору — на платформе или самостоятельно. Специалист проверяет решения, а вы согласовываете изменения.</p><p><b>Результат:</b> проверенный эскиз и перечень решений, которые необходимо проработать в проекте.</p><span class="price">Проверка — по прайсу сервиса; доработка — по объёму правок</span>') +
-          stageCard(2, 'Этап 2. Разработка АКР и рабочей документации', `<p>Проектировщики учитывают участок, выбранные материалы и конструктивные особенности дома. Выполняются необходимые расчёты и разрабатываются архитектурные и конструктивные решения.</p><p>Состав дополнительных инженерных разделов зависит от выбранного комплекта проектирования.</p><p><b>Результат:</b> профессионально подготовленный проект, который можно использовать для дальнейшей подготовки к строительству.</p><p class="price">Ставка АКР в выбранном регионе: ${akrSpan}</p>`) +
-          stageCard(3, 'Этап 3. Поиск строительных компаний', '<p>Поиск подрядчика можно начинать параллельно с проектированием, чтобы заранее оценить доступность компаний, технологии, очередь на строительство и порядок цен.</p><p>Мы можем:</p><ul><li>уточнить ваш регион, участок, бюджет и желаемые сроки;</li><li>найти компании, работающие с нужной технологией;</li><li>связаться с ними и проверить готовность рассмотреть проект;</li><li>проверить доступные регистрационные и разрешительные документы;</li><li>запросить информацию о выполненных объектах и условиях работы;</li><li>запросить расчёты и проекты договоров;</li><li>сравнить ориентировочные графики;</li><li>уточнить банковскую аккредитацию, если требуется ипотека.</li></ul><p><b>Результат:</b> несколько предложений, приведённых к понятной системе сравнения. Проведена предварительная проверка доступных сведений — это не гарантия будущей работы.</p>') +
-          stageCard(4, 'Этап 4. Сравнение предложений', '<p>Один подрядчик может включить в расчёт утепление, доставку и спецтехнику, а другой — указать их отдельно. Поэтому сравнивать нужно не только итоговую сумму.</p><p>Мы поможем сопоставить:</p><ul><li>состав работ и материалов;</li><li>фундамент и конструктивные решения;</li><li>инженерные системы и отделку, если они входят в предложение;</li><li>доставку, технику и организацию строительной площадки;</li><li>исключения и дополнительные расходы;</li><li>сроки и этапность работ;</li><li>порядок оплаты;</li><li>условия договора и ответственность сторон.</li></ul><p><b>Окончательное решение о выборе компании принимаете вы.</b></p><span class="price">Сопровождение выбора — 25 870 ₽</span>') +
-          stageCard(5, 'Этап 5. Финальный расчёт и договор', '<p>После подготовки проекта выбранная строительная компания предоставляет свой расчёт стоимости.</p><p>Именно этот расчёт, а не предварительная оценка конструктора, становится основой для договора. В нём подрядчик указывает состав работ и условия, за которые готов отвечать.</p><p>Если используется ипотека, помогаем согласовать необходимые документы и последовательность действий между вами, банком и подрядчиком. Решение о финансировании принимает банк.</p>') +
-          stageCard(6, 'Этап 6. Начало строительства', `<p>Вы заключаете договор напрямую со строительной компанией. Она формирует производственный график, организует площадку, поставки материалов и выполнение работ.</p><p><b>Строительство выполняет выбранный вами подрядчик, а не сервис «Да! Дому».</b></p>`) +
-        `</div></section>`,
-        `<section class="us-sec" id="price-diff"><h2>Предварительный ориентир и окончательная стоимость — в чём разница</h2><p>В конструкторе вы видите предварительную стоимость строительства дома в тёплом контуре. Мы рассчитываем её, чтобы вы могли заранее оценить порядок бюджета и сравнивать разные варианты планировки.</p><p>В предварительный расчёт входят основные конструкции тёплого контура: фундамент, стены, перекрытия, кровля, окна, входная дверь и утепление — в соответствии с составом, указанным в сервисе.</p><p><b>Этот расчёт не учитывает всех обстоятельств конкретного строительства и не является коммерческим предложением.</b></p><div class="us-cols"><div class="us-card"><h3>Окончательная стоимость зависит от:</h3><ul><li>условий и геологии участка;</li><li>региона строительства;</li><li>выбранной технологии и материалов;</li><li>подготовленного проекта;</li><li>удалённости поставщиков и строительной площадки;</li><li>состава работ;</li><li>сроков и очереди подрядчика;</li><li>инженерных систем и отделки, если они включены в договор.</li></ul></div><div class="us-note-box" style="margin-top:0;display:flex;align-items:center"><p style="margin:0"><b>Финальную стоимость называет строительная компания после изучения проекта и условий строительства. Договор вы заключаете с ней напрямую.</b></p></div></div></section>`,
-        `<section class="us-sec" id="self-or-us"><h2>Самостоятельно или с нашим сопровождением</h2><div class="us-cols"><div class="us-card"><h3>Самостоятельно</h3><p>Вы можете:</p><ul><li>посмотреть и скачать эскиз (выгрузка PDF — 2 990 ₽);</li><li>обратиться к собственному архитектору;</li><li>организовать разработку проекта;</li><li>связаться со строительными компаниями;</li><li>запросить расчёты и сравнить условия;</li><li>заключить договор с выбранным подрядчиком.</li></ul></div><div class="us-card"><h3>С нашей помощью</h3><p>Мы можем организовать два параллельных направления.</p><h4 style="margin:10px 0 4px">Проектирование</h4><p>Проверка исходных данных, разработка АКР и подготовка согласованного комплекта документации.</p><p class="price">Ставка АКР в выбранном регионе: ${akrSpan}</p><h4 style="margin:12px 0 4px">Выбор строительной компании</h4><p>Поиск компаний в регионе, предварительная проверка доступных сведений, запрос расчётов и условий, сравнение предложений, графиков и договоров. При ипотеке — уточнение аккредитации и содействие в организации следующих шагов.</p><p class="price">Стоимость — 25 870 ₽</p></div></div><div class="us-note-box">Предварительная проверка компании не является гарантией её будущей работы. Перед заключением договора важно изучить документы и условия, а при необходимости обратиться за независимой юридической консультацией.</div></section>`,
-        `<section class="us-sec" id="all-russia"><h2>Работаем по всей России</h2><p>Сервис «Да! Дому» доступен по всей территории России. Вы можете создать эскиз онлайн из любого региона и получить первичную консультацию удалённо.</p><p>При этом в каждом регионе свои условия:</p><ul><li>климат и сезонность строительства;</li><li>снеговые и ветровые нагрузки;</li><li>особенности грунтов;</li><li>доступность материалов и специалистов;</li><li>стоимость работ и логистики;</li><li>требования банков;</li><li>состав доступных подрядчиков и условия их работы.</li></ul><p><b>Поэтому проект, подбор строительной компании и ориентировочный график мы рассматриваем с учётом вашего региона. Наличие конкретных специалистов и объём сопровождения подтверждаем до заказа услуги.</b></p></section>`,
-        `<section class="us-sec" id="orient-plot"><h2>Ориентировочный график пути к дому</h2><p>Проектирование, поиск строительной компании и подготовка финансирования могут идти параллельно. Продолжительность всего цикла зависит от региона, сложности проекта, состояния участка, выбранной комплектации, ипотеки, сезона и доступности подрядчика.</p><p><b>Календарь показывает укрупнённую последовательность этапов и примерную продолжительность, а не обещанные даты начала и завершения строительства. Производственный график составляет выбранная строительная компания после изучения проекта и участка.</b></p></section>`,
-        `<section id="rmRoot"></section>`,
-        `<details class="us-sec"><summary style="cursor:pointer;font-weight:700;font-size:20px">Таблица ориентировочных ставок АКР по регионам (${A.LIST.length} регионов)</summary><p class="muted" style="font-size:13.5px">Ориентиры по открытым публичным прайсам проектировщиков (проверка источников: 13.12.2026–02.01.2027). Это статистика публичных ставок, а не фиксированный прайс наших проектировщиков — стоимость конкретного заказа подтверждается по техзаданию до начала работ.</p><div style="overflow:auto;background:#fff;border-radius:16px;padding:8px"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><thead><tr style="text-align:left;background:#F5F6F8"><th style="padding:8px">Регион</th><th style="padding:8px">Ориентир ставки</th><th style="padding:8px">Найденный диапазон</th></tr></thead><tbody>${rateRows}</tbody></table></div></details>`,
-        `<section class="us-sec"><h2>Отдельные услуги платформы</h2><div class="cards">${sv.map(s => `<a class="card svc" href="${s.path}"><h3>${esc(s.name || s.title)}</h3><p>${esc(s.desc)}</p><div class="card-foot">${s.price ? `<span class="badge soft">${esc(s.price)}</span>` : '<span></span>'}${more()}</div></a>`).join('')}</div></section>`,
-        `<section class="fin-cta" id="finConsult"><h2>Обсудим ваш путь от эскиза к строительству</h2><p>Расскажите, на каком этапе вы находитесь: только создаёте эскиз, уже выбрали участок, ищете архитектора, подрядчика или планируете строительство с ипотекой.</p><p>На бесплатной консультации поможем определить следующий шаг и подскажем, какие работы можно выполнить самостоятельно, а какие поручить нам.</p><form id="finForm" data-guard novalidate><label class="hp" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off"></label><div class="fin-grid">` +
-          `<label>Ваше имя<input name="name" type="text" required></label><label>Телефон<input name="phone" type="tel" required placeholder="+7"></label>` +
-          `<label>Регион строительства<select name="region" id="finRegion">${rOptHtml}</select></label>` +
-          `<label>Этап<select name="stage" id="finStage"><option>Есть только идея</option><option>Создан эскиз</option><option>Есть участок</option><option>Нужен проект</option><option>Ищу подрядчика</option></select></label>` +
-          `<label style="grid-column:1/-1">Комментарий (по желанию)<textarea name="comment" rows="3" placeholder="Расскажите о доме, участке или вопросах"></textarea></label></div>` +
-          `<div class="fin-foot"><button class="btn primary" type="submit">Получить бесплатную консультацию по моему проекту</button><label class="fin-small" style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" name="agree" checked style="width:auto;margin:0"> Согласен с <a href="/politika/" target="_blank" style="color:#fff">политикой обработки персональных данных</a></label></div>` +
-          `<div class="fin-small" id="finErr" style="margin-top:8px;color:#FFF3CD"></div><div class="fin-ok" id="finOk" hidden></div></form><p class="fin-small" style="margin:12px 0 0">Консультация ни к чему не обязывает. Согласен с политикой обработки персональных данных.</p></section>`,
-      ].join('\n');
-      const rSeo = Object.assign({}, r, { title: 'Что происходит после создания эскиза дома', lead: 'В конструкторе «Да! Дому» вы создаёте эскиз будущего дома: планировку, фасады, 3D-модель и схему размещения на участке. Это самостоятельный первый шаг, который помогает увидеть свои решения и подготовиться к разговору со специалистами.', seoTitle: 'Что делать после эскиза дома: проект, подрядчик и ипотека | Да! Дому' });
-      const rmScripts = `<script>window.__RM=${JSON.stringify({ steps: ST }).replace(/</g, '\\u003c')}</script><script src="/js/config.js"></script><script src="/js/guard.js"></script><script src="/js/akrates.js"></script><script src="/js/roadmap.js"></script>`;
-      return page(req, rSeo, { cur: 'uslugi', draft, wide: true, hero: hero(items, rSeo.title, rSeo.lead), ld: [crumbs(b, items), { '@type': 'ItemList', itemListElement: sv.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: b + s.path, name: s.name || s.title })) }],
-        body: bodyHtml + (r.edited ? blocksHtml(r) : '') + rmScripts });
+      const A = require('./js/akrates.js'), R6 = require('./js/roadmap6.js').STAGES;
+      const U = r.path.slice(0, -1);
+      const svcUrl = (pref) => { const s = (C.services || []).find(x => x.slug.indexOf(pref) === 0); return U + '/' + (s ? s.slug : '') + '/'; };
+      const optsReg = A.GROUPS.map(g => '<optgroup label="' + esc(g.grp) + '">' + g.items.map(x => '<option value="' + esc(x.n) + '"' + (x.n === 'Пермский край' ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('') + '</optgroup>').join('');
+      const rateRows = A.GROUPS.map(g => '<tr><td colspan="3" style="background:#EEF1F9;color:#19317B"><b>' + esc(g.grp) + '</b></td></tr>' + g.items.map(it => '<tr><td>' + esc(it.n) + '</td><td><b>' + it.rate.toLocaleString('ru-RU') + ' ₽/м²</b></td><td>' + esc(it.rng) + (it.flag === 2 ? ' · не типичная ставка' : '') + '</td></tr>').join('')).join('');
+      const heroTitle = 'Услуги и цены для подготовки к строительству';
+      const heroLead = 'Понятные цены и конкретный результат каждой услуги. Можно сделать самому бесплатно или выбрать помощь на нужном этапе.';
+
+      const cards = [
+        { t: 'Эскизный проект дома в PDF', price: '2 990 ₽', sub: 'просмотр онлайн бесплатно', res: 'Комплект 13 листов А3: планы с размерами и экспликацией, фасады, разрез и 3D-виды.', who: 'Показать дом архитектору или строителям до сметы', href: svcUrl('eskiz') },
+        { t: 'Проверка эскиза архитектором', price: '14 900 ₽', sub: 'правки по отдельному объёму', res: 'Письменные замечания и рекомендации специалиста по вашему эскизу.', who: 'Когда план готов и нужна экспертная проверка', href: svcUrl('dor') },
+        { t: 'Подбор строительной компании', price: '2 990 / 25 870 ₽', sub: 'рассылка и отчёт или сопровождение', res: 'Несколько предложений в единой таблице: состав работ, сроки, исключения и договоры.', who: 'Найти подрядчика в вашем регионе без хаоса в звонках', href: svcUrl('pod') },
+        { t: 'Расчёт стоимости строительства', price: '0 ₽ в конструкторе', sub: 'предварительный ориентир', res: 'Вилка цены тёплого контура по вашей планировке с прозрачным перечнем того, что входит.', who: 'Оценить бюджет до коммерческих предложений', href: svcUrl('raschet') },
+        { t: 'Проект для строительства (АКР)', price: 'Ставка по региону', sub: 'зависит от региона и сложности', res: 'Рабочие архитектурно-конструктивные решения под условия вашего участка.', who: 'Подготовить дом к стройке у подрядчика', href: '#orient-plot' },
+      ];
+      const hubGrid = `<section class="us-sec" style="margin-top:20px" aria-label="Услуги и цены"><div class="hub-grid">${cards.map(c => `<article class="hub-card"><h3>${esc(c.t)}</h3><div class="hub-price">${esc(c.price)}</div><div class="hub-for">${esc(c.sub)}</div><p>${esc(c.res)}</p><p class="hub-for"><b>Кому подходит:</b> ${esc(c.who)}</p><div class="hub-act"><a class="btn primary sm" href="${c.href}">Подробнее и заказать</a></div></article>`).join('')}</div></section>`;
+
+      const tarify = `<section class="us-sec" id="tarify"><h2>Сравнение способов работы</h2><p>Переключатель подсвечивает нужный путь: что вы делаете сами бесплатно и где подключается сервис.</p>
+        <div class="seg-switch" data-help-switch data-help-target="hubCmp" role="group" aria-label="Что подсветить в таблице"><button type="button" data-mode="self" aria-pressed="false">Сделать самому</button><button type="button" data-mode="help" aria-pressed="true">Нужна помощь</button></div>
+        <div class="cmp-wrap"><table class="cmp-tbl" id="hubCmp"><thead><tr><th>Этап работы</th><th data-col-self>Сделать самому</th><th data-col-help>С помощью сервиса</th></tr></thead><tbody>
+          <tr><td><b>1. Эскиз и планировка</b></td><td data-col-self class="dimmed">Конструктор — 0 ₽, без регистрации</td><td data-col-help>Бесплатная консультация менеджера на старте — 0 ₽</td></tr>
+          <tr><td><b>2. Бюджет и участок</b></td><td data-col-self class="dimmed">3D, посадка на участок и ориентир тёплого контура — 0 ₽</td><td data-col-help>Консультация по исходным данным участка — 0 ₽</td></tr>
+          <tr><td><b>3. Проверка и материалы</b></td><td data-col-self class="dimmed">Просмотр эскиза и PNG — 0 ₽ · выгрузка PDF — 2 990 ₽</td><td data-col-help>PDF — 2 990 ₽ · проверка архитектором (замечания и рекомендации) — 14 900 ₽</td></tr>
+          <tr><td><b>4. Проект для стройки</b></td><td data-col-self class="dimmed">Свой архитектор или проектировщик — цена по вашему договору</td><td data-col-help>АКР по ставке региона (ориентир по открытым прайсам: от 700 ₽/м²; выберите свой регион в калькуляторе ниже)</td></tr>
+          <tr><td><b>5. Выбор строителя</b></td><td data-col-self class="dimmed">Самостоятельные запросы расчётов — 0 ₽</td><td data-col-help>Рассылка проекта и отчёт — 2 990 ₽ · сопровождение выбора — 25 870 ₽</td></tr>
+          <tr><td><b>6. Договор и стройка</b></td><td data-col-self class="dimmed">Договор напрямую с выбранным подрядчиком</td><td data-col-help>Содействие по документам и ипотечной последовательности — состав и цена фиксируются до заказа</td></tr>
+        </tbody></table></div></section>`;
+
+      const roadCards = R6.map(st => `<article class="us-card" id="etap-${st.n}"><span style="font:700 12px Montserrat,sans-serif;color:#006BB6">ЭТАП ${String(st.n).padStart(2, '0')}</span><h3 style="margin:4px 0 6px">${esc(st.t)}</h3><p><b>Результат:</b> ${esc(st.result)}</p><p style="font-size:13.5px;color:#3B4150">Самостоятельно: ${esc(st.priceSelf)}<br>С сервисом: ${esc(st.priceHelp)}</p>${st.n === 4 ? '<p class="price">Ставка проекта: <span class="js-akr-rate">1 020 ₽/м² (Пермский край)</span></p>' : ''}</article>`).join('');
+      const roadmapSec = `<section class="us-sec" id="roadmap-steps"><h2>Единая дорожная карта — 6 этапов</h2><p class="muted">Одна и та же модель этапов на главной, в окне «Как это работает» и здесь. Результат эскизного этапа — не рабочая документация.</p><div class="us-steps">${roadCards}</div></section>`;
+
+      const calcSec = `<section class="us-sec" id="orient-plot"><h2>Ориентир сроков проектирования и ставки проекта по региону</h2>
+        <p>Выберите регион, метраж и этажность — калькулятор покажет последовательность работ с учётом климатического окна и отдельно ставку проектирования выбранного региона.</p>
+        <p><b>Это пример расчёта, а не обещание конкретных дат.</b> Окончательный график и договорные сроки составляет выбранная строительная компания после изучения проекта и участка.</p></section><div id="rmRoot"></div>`;
+
+      const detailsHtml = `<section class="us-sec"><h2>Подробные условия и методика — в сворачиваемых разделах</h2>
+        <details class="us-details" id="lk-features"><summary>Что доступно в личном кабинете после регистрации</summary><ul><li>Эскизный проект PDF — 13 листов А3: просмотр онлайн бесплатно, выгрузка 2 990 ₽.</li><li>Файлы для передачи архитектору: IFC и DXF — 2 990 ₽.</li><li>Проверка эскиза архитектором — 14 900 ₽ (замечания и рекомендации).</li><li>Реалистичные визуализации — первая бесплатно при регистрации.</li><li>Расчёт условий ипотеки, консультация менеджера и приватное хранение проекта: в каталог он попадает только с вашего согласия.</li></ul></details>
+        <details class="us-details" id="why-check"><summary>Почему эскиз проверяют специалисты: 9 направлений проверки</summary><p>Конструктор проверяет базовые правила, но не видит геологию и все нюансы участка. Архитектору и инженеру важно проверить:</p><ul style="columns:2;column-gap:32px"><li>соответствие планировки задачам семьи;</li><li>несущие стены, пролёты и лестницу;</li><li>размеры и расположение проёмов;</li><li>мокрые зоны, вентиляцию и инсоляцию;</li><li>рельеф и посадку дома на участок;</li><li>геологию и уровень грунтовых вод;</li><li>снеговые и ветровые нагрузки региона;</li><li>фундамент, перекрытия и кровлю;</li><li>необходимые инженерные решения.</li></ul><p><b>Проверка эскиза снижает риск ошибок на следующих этапах, но не превращает его в документацию для строительства.</b></p></details>
+        <details class="us-details" id="price-diff"><summary>Предварительный ориентир и итоговая смета подрядчика — в чём разница</summary><p>В конструкторе считается ориентир стоимости тёплого контура: фундамент, стены, перекрытия, кровля, окна, входная дверь и утепление. Это удобно для сравнения планировок, но это не коммерческое предложение.</p><p>Итоговую цену называет строительная компания после расчёта по подготовленному проекту и условиям участка. Договор на строительство вы заключаете с ней напрямую.</p></details>
+        <details class="us-details" id="self-or-us"><summary>Самостоятельно или с сопровождением</summary><p>Весь путь можно пройти самостоятельно: сделать эскиз в конструкторе, обратиться к своему рассчитанному архитектору и самостоятельно запросить КП у строителей. Помощь сервиса нужна точечно — на проверке эскиза, проектировании или выборе подрядчика. Каждую услугу и её цену мы фиксируем до начала работ.</p></details>
+        <details class="us-details" id="all-russia"><summary>География работы и отличия регионов</summary><p>Конструктор и первичная консультация доступны по всей России. Состав специалистов, ставки проектирования, климат и логистика строительства зависят от региона, поэтому доступность конкретного сопровождения и стоимость проекта мы подтверждаем по вашему региону до заказа.</p></details>
+      </section>
+      <details class="us-details" id="rates-table"><summary>Таблица ориентировочных ставок АКР по регионам (${A.LIST.length} регионов)</summary><p class="muted" style="font-size:13.5px">Ориентиры по открытым публичным прайсам проектировщиков (проверка источников: 13.12.2026–02.01.2027). Это статистика публичных ставок, а не фиксированный прайс наших проектировщиков — состав работ, сложность и стоимость заказа фиксируются до начала проектирования.</p><div style="overflow:auto;background:#fff;border-radius:12px"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><thead><tr style="background:#F5F6F8;text-align:left"><th style="padding:8px">Регион</th><th style="padding:8px">Ориентир ставки</th><th style="padding:8px">Диапазон / комментарий</th></tr></thead><tbody>${rateRows}</tbody></table></div></details>`;
+
+      const finCta = `<section class="fin-cta" id="finConsult"><h2>Обсудим ваш путь от эскиза к строительству</h2>
+        <p>Расскажите, на каком этапе вы находитесь: создаёте идею, уже сделали эскиз, выбрали участок, ищете проектировщика или подрядчика.</p>
+        <p>На бесплатной консультации поможем выбрать следующий шаг и определить, что можно сделать самостоятельно, а что поручить специалистам.</p>
+        <form id="finForm" data-service-lead data-source="Услуги — финальная форма"><label class="hp" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off"></label>
+          <div class="fin-grid">
+            <label>Ваше имя<input name="name" type="text" required autocomplete="name"></label>
+            <label>Телефон<input name="phone" type="tel" required placeholder="+7" autocomplete="tel"></label>
+            <label>Регион строительства<select name="region" id="finRegion">${optsReg}</select></label>
+            <label>Этап<select name="stage" id="finStage"><option value="">Не выбран (по желанию)</option><option>Есть только идея</option><option>Создан эскиз</option><option>Есть участок</option><option>Нужен проект</option><option>Ищу подрядчика</option></select></label>
+            <label style="grid-column:1/-1">Комментарий (по желанию)<textarea name="comment" rows="2" placeholder="Расскажите коротко о доме, участке или вопросе"></textarea></label>
+          </div>
+          <div class="fin-foot"><button class="btn primary" type="submit" style="background:#fff;color:#19317B">Получить бесплатную консультацию</button>
+            <label class="fin-chk" style="display:flex;gap:10px;align-items:flex-start;color:#fff;font-size:13px;cursor:pointer"><input type="checkbox" name="agree" style="width:18px;height:18px;margin-top:2px;flex:none"><span>Даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank" style="color:#9CD6FF">согласие</a> на обработку персональных данных и принимаю <a href="/politika/" target="_blank" style="color:#9CD6FF">политику</a></span></label>
+          </div>
+          <div data-sf-err id="finErr" role="alert" style="color:#FFE08A;font-weight:600;margin-top:10px"></div>
+          <div data-sf-ok class="fin-ok" hidden></div>
+          <div data-retry-wrap hidden style="margin-top:10px"><button type="button" class="btn" data-retry-btn style="background:#fff;color:#19317B">Повторить отправку</button></div>
+        </form>
+        <p class="fin-under">Консультация ни к чему не обязывает. Согласие не отмечено заранее — вы подтверждаете его сами.</p></section>`;
+
+      const rSeo = Object.assign({}, r, { title: heroTitle, lead: heroLead, desc: heroLead, seoTitle: 'Услуги и цены для подготовки к строительству | Да! Дому' });
+      const items = [['Главная', '/'], ['Услуги и цены', r.path]];
+      const scripts = '<script src="/js/config.js"></scr' + 'ipt><script src="/js/guard.js"></scr' + 'ipt><script src="/js/akrates.js"></scr' + 'ipt><script src="/js/roadmap.js"></scr' + 'ipt><script src="/js/service-forms.js"></scr' + 'ipt>';
+      const hashOpen = `<script>document.querySelectorAll('details.us-details').forEach(d=>{if(location.hash&&d.id===location.hash.slice(1))d.open=true;});</scr` + `ipt>`;
+      const fullBody = hubGrid + tarify + roadmapSec + calcSec + detailsHtml + finCta + scripts + hashOpen;
+      return page(req, rSeo, { cur: 'uslugi', draft, wide: true, hero: hero(items, heroTitle, heroLead), ld: [crumbs(b, items), { '@type': 'ItemList', itemListElement: cards.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.t, url: b + (c.href.charAt(0) === '#' ? r.path : c.href) })) }], body: fullBody });
     }
+
     if (r.path === '/blog/') {
       const items = [['Главная', '/'], ['Блог', '/blog/']], ps = posts();
       return page(req, r, { cur: 'blog', draft, wide: true, hero: hero(items, r.title, r.lead), ld: [crumbs(b, items), { '@type': 'Blog', name: `Блог ${BRAND}`, url: b + '/blog/', blogPost: ps.map(p => ({ '@type': 'BlogPosting', headline: p.title, url: b + p.path, datePublished: p.date })) }],
         body: `<div class="cards">${ps.map(postCard).join('')}</div>${blocksHtml(r)}${ctaOf(r)}` });
     }
+    if (r.kind === 'service' && r.path.indexOf('pod') > 0) {
+      const A = require('./js/akrates.js');
+      const optsReg = A.GROUPS.map(g => '<optgroup label="' + esc(g.grp) + '">' + g.items.map(x => '<option value="' + esc(x.n) + '"' + (x.n === 'Пермский край' ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('') + '</optgroup>').join('');
+      const items = [['Главная', '/'], ['Услуги и цены', '/' + r.path.split('/')[1] + '/'], ['Подбор строительной компании', r.path]];
+      const S = store.site();
+      const H1 = 'Подбор строительной компании под ваш проект и регион';
+      const seoTitle = 'Подбор строительной компании под проект и регион | Да! Дому';
+      const rSeo = Object.assign({}, r, { seoTitle, title: H1, desc: 'Подбор строительной компании для строительства частного дома: запрос расчётов, сравнение условий и договоров, проверка банковской аккредитации. Рассылка — 2 990 ₽, сопровождение — 25 870 ₽.' });
+
+      const heroHtml = `<section class="hero"><div class="grid-bg">${nodes([[2,1,'cyan'],[7,2,'blue'],[11,1,'orange'],[5,3,'coral'],[14,3,'navy']])}</div><div class="wrap">${crumbHtml(items)}<h1>${esc(H1)}</h1>
+        <p class="sub">Найдём компании под нужную технологию, запросим расчёты и документы, приведём предложения к единой таблице и поможем разобраться в отличиях.</p>
+        <div class="svc-price-row" style="max-width:920px">
+          <div class="svc-price-card"><span>Самостоятельный запрос</span><b style="margin:6px 0">0 ₽</b><span>Вы сами связываетесь со строителями — наш конструктор и образец ТЗ помогут сформулировать задание.</span></div>
+          <div class="svc-price-card" style="border-color:#006BB6"><span>Рассылка и отчёт</span><b style="margin:6px 0">2 990 ₽</b><span>Разошлём проект компаниям региона, соберём расчёты и передадим вам сводный отчёт.</span></div>
+          <div class="svc-price-card" style="border-color:#006BB6"><span>Сопровождение выбора</span><b style="margin:6px 0">25 870 ₽</b><span>Поиск компаний, предварительная проверка сведений, сравнение расчётов и договоров.</span></div>
+        </div>
+        <div class="row" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px"><a class="btn primary lg" href="#avail-form">Проверить доступность в моём регионе</a><a class="btn lg" href="#sample-report">Посмотреть пример отчёта</a></div>
+        <p class="muted" style="margin-top:12px;font-size:13px">Первая консультация и проверка доступности бесплатны и ни к чему не обязывают. Оплата услуги — по счёту до начала работ, условия отказа и возврата описаны в <a href="/dokumenty/dogovor-uslug/">договоре услуг</a>.</p>
+      </div></section>`;
+
+      const body = `<section class="pod-sec"><h2>Что вы получаете физически</h2>
+        <p>Работа заканчивается не обещаниями менеджера, а понятным набором материалов, с которыми можно разговаривать с строителями:</p>
+        <div class="cards" style="margin-top:14px">
+          <div class="card"><h3>Таблица сравнения предложений</h3><p>Несколько расчётов (сколько откликнулось по вашему заданию) приведены к одинаковым строкам: фундамент, стены, кровля, фасад, инженерия, доставка.</p></div>
+          <div class="card"><h3>Сведения о проверенных документах</h3><p>Перечень открытых документов и сведений, которые удалось проверить по каждой компании, с отметкой того, что подтвердить не удалось.</p></div>
+          <div class="card"><h3>Уточняющие вопросы к договору</h3><p>Список того, что стоит прописать в договоре до подписания: исключения, доплаты, ответственность за сроки, порядок приёмки этапов и гарантии.</p></div>
+          <div class="card"><h3>Свод по срокам, оплате и аккредитации</h3><p>Ориентировочные графики компаний, этапы платежей и сведения о банковской аккредитации — когда дом строится с ипотекой.</p></div>
+        </div>
+        <p style="margin-top:14px"><b>Как происходит передача контактов:</b> на этапе запросов компании получают проект и задание без вашего имени и телефона. В варианте «Рассылка и отчёт» после отчёта мы открываем контакты компаниям по их запросу только при вашем отдельном согласии. В «Сопровождении выбора» контакты передаются только компаниям, с которыми вы сами решили встретиться.</p>
+      </section>
+
+      <section class="pod-sec" id="sample-report"><h2>Демонстрационный пример отчёта: как выглядит сравнение</h2>
+        <p class="muted" style="font-weight:600;color:#A3541A;background:#FFF6E8;padding:10px 14px;border-radius:10px">Демонстрационный пример — условные компании А, Б и В и условные цены. Это иллюстрация формата нашего сравнения, а не реальные коммерческие предложения и не публичная оферта.</p>
+        <p>Задача для примера: одноэтажный дом 120 м², тёплый контур, средняя полоса России. Три компании прислали три разные итоговые цифры — без единой таблицы сравнить их почти невозможно.</p>
+        <div class="cmp-wrap" style="margin-top:14px"><table class="cmp-tbl"><thead><tr><th>Строка сравнения</th><th>Подрядчик А (пример)</th><th>Подрядчик Б (пример)</th><th>Подрядчик В (пример)</th></tr></thead><tbody>
+          <tr><td><b>Цена в заголовке КП</b></td><td><b>7,10 млн ₽</b></td><td><b>6 850 000 ₽</b></td><td><b>7,45 млн ₽</b></td></tr>
+          <tr><td><b>Фундамент (плита по геологии)</b></td><td>Включён с указанием толщины</td><td>«Уточняется после геологии» — в цене нет</td><td>Включён типовой расчёт</td></tr>
+          <tr><td><b>Утепление стен и кровли</b></td><td>Минвата 200/200 мм — указано</td><td>Указано только «утепление по нормам»</td><td>Минвата 200/250 мм — указано</td></tr>
+          <tr><td><b>Доставка и спецтехника</b></td><td>Не включены — отдельная смета</td><td>Не указаны в составе</td><td>Указан лимит внутри региона</td></tr>
+          <tr><td><b>Окна, входная дверь, отмостка</b></td><td>Окна и дверь есть, отмостка нет</td><td>Только «черновой контур»</td><td>Указано по списку</td></tr>
+          <tr><td><b>Исключения в договоре</b></td><td>Есть перечень, нужна сверка</td><td>Детальный список отсутствует</td><td>Перечень подробный</td></tr>
+          <tr><td><b>Этапы оплаты</b></td><td>4 авансовых этапа — без привязки к приёмке</td><td>Предоплата 70 %</td><td>Оплата по факту приёмки этапов</td></tr>
+          <tr style="background:#EEF7FF"><td><b>Вывод для заказчика</b></td><td>Средняя цена, но 3 статьи требуют досчёта</td><td>Самая низкая цифра в КП, однако состав неполный</td><td>Выше на старте, зато меньше «сюрпризов» в договоре</td></tr>
+        </tbody></table></div>
+        <p class="pod-note-once">Смысл отчёта — показать разницу не между тремя числами, а между составом работ и рисками. Поэтому мы отдельно выписываем вопросы, которые стоит задать каждой компании до подписания договора.</p>
+        <details class="us-details"><summary>Посмотреть структуру полного отчёта по предложениям</summary><ol><li>Исходные данные и что именно отправлялось компаниям (состав задания).</li><li>Единая таблица сравнения по всем позициям и исключениям.</li><li>Список проверенных документов и банковской аккредитации с датами проверки.</li><li>Сравнение этапов оплаты, сроков и ответственности по проектам договоров.</li><li>Итоговые вопросы подрядчикам и рекомендуемый порядок следующих шагов.</li></ol></details>
+      </section>
+
+      <section class="pod-sec"><h2>Как проходит работа и сколько времени занимает с вашей стороны</h2>
+        <div class="svc-steps4">
+          <div><b>Шаг 1 · Знакомство</b><p style="font-size:14px;margin:0">Короткая анкета или звонок: регион, участок, планировка, желаемый срок. От вас — один разговор с менеджером, решение о заказе принимаете потом.</p></div>
+          <div><b>Шаг 2 · Поиск и запросы</b><p style="font-size:14px;margin:0">Находим компании с нужной технологией, связываемся и запрашиваем расчёты, проекты договоров и документы. Ваше участие не требуется.</p></div>
+          <div><b>Шаг 3 · Сведение таблицы</b><p style="font-size:14px;margin:0">Сравниваем составы и исключения, проверяем аккредитацию при ипотеке, формируем единый отчёт и вопросы к договорам.</p></div>
+          <div><b>Шаг 4 · Разбор и выбор</b><p style="font-size:14px;margin:0">Передаём отчёт и разбираем отличия вместе с вами. Окончательный выбор и договор остаются за вами.</p></div>
+        </div>
+        <p class="muted" style="margin-top:12px;font-size:13.5px">Сколько компаний направят задание и на какой срок рассчитывать по отчёту — называем честно после проверки вашего региона и фиксируем до оплаты услуги. Если откликнется меньше компаний, покажем фактические ответы и предложим варианты дальнейших действий. Банковская аккредитация проверяется по открытым спискам банков на дату проверки — её наличие может меняться.</p>
+      </section>
+
+      <section class="pod-sec"><h2>Как проверяем компании — и где заканчивается проверка</h2>
+        <ul>
+          <li>Запрашиваем регистрационные и разрешительные документы компании и сверяем базовые реквизиты.</li>
+          <li>При ипотечном сценарии уточняем наличие актуальной банковской аккредитации по открытым данным банков.</li>
+          <li>Запрашиваем примеры расчётов и проекты договоров, чтобы увидеть, как компания формулирует состав работ, сроки, этапы оплаты и ответственность.</li>
+          <li>Сопоставляем условия предложений по единым критериям, а не только по итоговой сумме.</li>
+        </ul>
+        <p class="pod-note-once">Предварительная проверка доступных сведений не заменяет независимую юридическую экспертизу договора и не гарантирует сроки или качество строительства — строительство выполняет выбранный вами подрядчик по своему договору.</p>
+      </section>
+
+      <section class="pod-sec" id="tariffs-pod"><h2>Тарифы: три способа пройти выбор подрядчика</h2>
+        <div class="cmp-wrap"><table class="cmp-tbl"><thead><tr><th>Критерий</th><th>Самостоятельно</th><th>Рассылка и отчёт — 2 990 ₽</th><th>Сопровождение — 25 870 ₽</th></tr></thead><tbody>
+          <tr><td>Поиск компаний</td><td>Сами</td><td>Рассылка проекта компаниям вашего региона</td><td>Поиск компаний под технологию и условия участка</td></tr>
+          <tr><td>Звонки и запросы расчётов</td><td>Вы сами</td><td>Запрашиваем и собираем расчёты</td><td>Ведём переговоры и уточняем условия</td></tr>
+          <tr><td>Сравнение предложений</td><td>Самостоятельно</td><td>Отчёт с предложениями компаний</td><td>Сравнение по единой логике: состав, исключения, сроки, оплата</td></tr>
+          <tr><td>Предварительная проверка документов</td><td>Самостоятельно</td><td>Не входит в базовый отчёт</td><td>Проверка доступных сведений и отчёт о них</td></tr>
+          <tr><td>Банковская аккредитация (при ипотеке)</td><td>Самостоятельно</td><td>По исходным данным из предложений</td><td>Уточняем актуальную аккредитацию банка</td></tr>
+          <tr><td>Разбор условий договора</td><td>Самостоятельно</td><td>Общий перечень важных пунктов</td><td>Уточняющие вопросы и сравнение проектов договоров</td></tr>
+          <tr><td>Передача ваших контактов</td><td>Только при вашем решении</td><td>После отчёта по запросу компаний — только с вашего согласия</td><td>Только компаниям, выбранным вами для встречи</td></tr>
+          </tbody></table></div>
+      </section>
+
+      <section class="pod-sec"><h2>Кто выполняет услугу и документы</h2>
+        <p>Исполнитель и условия договора-оферты указаны в документах сервиса «Да! Дому». Перед заказом платной услуги вы получаете счёт с точным составом работ и стоимостью — никаких скрытых доплат.</p>
+        ${S.legal && S.legal !== 'Служба подбора' ? `<p><b>Оператор:</b> ${esc(S.legal)}${S.inn ? ', ИНН ' + esc(S.inn) : ''}</p>` : ''}
+        <div class="row" style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn sm" href="/dokumenty/dogovor-uslug/">Договор оказания услуг</a><a class="btn sm" href="/dokumenty/soglasie-na-obrabotku-dannyh/">Согласие на обработку ПДн</a><a class="btn sm" href="/politika/">Политика ПДн</a><a class="btn sm" href="/kontakty/">Контакты и реквизиты</a></div>
+      </section>
+
+      <section class="pod-sec" id="avail-form"><h2>Проверить доступность услуги в моём регионе</h2>
+        <p>Оставьте контакты для бесплатной консультации. Мы уточним, какие компании и проектировщики доступны в вашем регионе, и согласуем формат — покупать ничего не нужно.</p>
+        <form class="svc-inline-form" data-service-lead data-source="Страница: подбор строительной компании">
+          <label class="hp" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off"></label>
+          <div class="fin-grid">
+            <label>Ваше имя<input name="name" type="text" required autocomplete="name"></label>
+            <label>Телефон<input name="phone" type="tel" required placeholder="+7" autocomplete="tel"></label>
+            <label>Регион строительства<select name="region">${optsReg}</select></label>
+            <label>Этап (по желанию)<select name="stage"><option value="">Не выбран</option><option>Есть только идея</option><option>Создан эскиз</option><option>Есть участок</option><option>Нужен проект</option><option>Ищу подрядчика</option></select></label>
+            <label style="grid-column:1/-1">Комментарий (по желанию)<textarea name="comment" rows="2" placeholder="Например: газобетон 130 м², ипотека, хотим строить в следующем сезоне"></textarea></label>
+          </div>
+          <label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13.5px;color:#242832;cursor:pointer"><input type="checkbox" name="agree" style="width:18px;height:18px;margin:2px 0 0;flex:none"><span>Даю <a href="/dokumenty/soglasie-na-obrabotku-dannyh/" target="_blank">согласие</a> на обработку персональных данных и принимаю <a href="/politika/" target="_blank">политику обработки персональных данных</a></span></label>
+          <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button class="btn primary" type="submit">Получить бесплатную консультацию</button><span class="muted" style="font-size:13px">Заявка ни к чему не обязывает, галочка не отмечена заранее.</span></div>
+          <div data-sf-err class="svc-err" role="alert"></div>
+          <div data-sf-ok class="svc-ok" hidden role="status"></div>
+          <div data-retry-wrap hidden style="margin-top:10px"><button type="button" class="btn" data-retry-btn>Повторить отправку</button></div>
+        </form>
+      </section>`;
+
+      const scripts = '<script src="/js/config.js"></scr' + 'ipt><script src="/js/guard.js"></scr' + 'ipt><script src="/js/akrates.js"></scr' + 'ipt><script src="/js/service-forms.js"></scr' + 'ipt>';
+      return page(req, rSeo, { cur: 'uslugi', draft, wide: true, hero: heroHtml, ld: [crumbs(b, items), { '@type': 'Service', name: H1, description: rSeo.desc, provider: { '@id': b + '/#org' }, areaServed: { '@type': 'Country', name: 'Россия' } }], body: '<div style="max-width:1120px;margin:0 auto">' + body + '</div>' + scripts });
+    }
+
     if (r.kind === 'service') {
       const items = [['Главная', '/'], ['Услуги', '/uslugi/'], [r.name || r.title, r.path]];
       return page(req, r, { cur: 'uslugi', draft, ld: [crumbs(b, items), { '@type': 'Service', name: r.name || r.title, description: r.desc, provider: { '@id': b + '/#org' }, areaServed: { '@type': 'Country', name: 'Россия' }, offers: r.price ? { '@type': 'Offer', description: r.price } : undefined }],
@@ -249,11 +388,11 @@ ${others.length ? `<section class="more-sec"><h2>Читайте также</h2><
   /* ---------- проекты пользователей: каталог и страница каждого проекта ---------- */
   function projects() {
     const dir = path.join(DATA, 'projects'); let a = [];
-    try { a = fs.readdirSync(dir).map(id => { try { return JSON.parse(fs.readFileSync(path.join(dir, id, 'project.json'), 'utf8')); } catch (e) { return null; } }).filter(x => x && x.status === 'published'); } catch (e) { /* нет */ }
+    try { a = fs.readdirSync(dir).map(id => { try { return JSON.parse(fs.readFileSync(path.join(dir, id, 'project.json'), 'utf8')); } catch (e) { return null; } }).filter(x => PUB.isPublicProject(x, ownerName(x).name)); } catch (e) { /* нет */ }
     // проверенные платформой и поднятые модератором — первыми
     return a.sort((x, y) => (verified(y) ? 2 : 0) + (y.boost ? 1 : 0) - (verified(x) ? 2 : 0) - (x.boost ? 1 : 0) || String(y.updatedAt || y.at).localeCompare(String(x.updatedAt || x.at)));
   }
-  const verified = (pr) => !!(pr.verify && pr.verify.status === 'verified');
+  const verified = (pr) => PUB.isVerified(pr);
   const VERIFIED = `<span class="verified" title="Планировку проверили архитектор и инженер платформы и при необходимости исправили">${ic('badge-check', 16)}Проверено</span>`;
   // дисклеймер на каждом проектном материале: проекты собирает автоматизированная система
   const DISCLAIMER = 'Данное проектное решение создано автоматизированной системой. Оно не является руководством к строительству и может использоваться только как эскиз: требует тщательной архитектурной и инженерной проработки.';
@@ -274,7 +413,7 @@ ${others.length ? `<section class="more-sec"><h2>Читайте также</h2><
   function projCard(p) {
     const rt = rating(p), c = cover(p), f = facts(p), beds = f ? (f.sum.find(x => /спал/.test(x.t)) || {}).n : null, baths = f ? (f.sum.find(x => /санузл/.test(x.t)) || {}).n : null;
     return `<a class="card proj" href="/proekty/${p.id}/"><div class="thumb">${c ? `<img src="${esc(c)}" alt="${esc(p.title)}" loading="lazy">` : ''}${p.boost ? '<span class="badge navy">Популярный</span>' : ''}</div>
-<div class="card-body"><h3>${esc(p.title)}</h3>${verified(p) ? VERIFIED : ''}<div class="specs">${spec('ruler', DKfmt(p.area) + ' м²')}${beds ? spec('bed-double', beds) : ''}${baths ? spec('bath', baths) : ''}${spec('layers', p.floors + ' эт.')}</div>
+<div class="card-body"><h3>${esc(p.title)}</h3>${verified(p) ? VERIFIED : ''}<div class="specs">${spec('ruler', DKfmt(p.area) + ' м²')}${beds ? `<span aria-label="Спален: ${beds}" title="Спален">${ic('bed-double', 14)}${beds}</span>` : ''}${baths ? `<span aria-label="Санузлов: ${baths}" title="Санузлов">${ic('bath', 14)}${baths}</span>` : ''}${spec('layers', p.floors + ' эт.')}</div>
 ${rt.n ? `<div class="rating"><b>${rt.avg.toFixed(1)}</b> <span class="stars">★</span> ${rt.n}</div>` : ''}<div class="price">${p.price ? `<small>эскиз </small>${Number(p.price).toLocaleString('ru-RU')} ₽` : '<small>эскиз </small>бесплатно'}</div>${more()}</div></a>`;
   }
   function projectsList(req, r) {
@@ -303,7 +442,7 @@ ${imgs.length ? `<figure class="proj-hero"><img src="${esc(imgs[0])}" alt="${esc
 <div class="tiles">${tile('ruler', 'Площадь помещений', DKfmt(pr.area) + ' м²')}${tile('layers', 'Этажей', pr.floors)}${f && f.sum[0] ? tile('bed-double', f.sum[0].t[0].toUpperCase() + f.sum[0].t.slice(1), f.sum[0].n) : ''}${pr.size ? tile('maximize', 'Габариты', esc(pr.size)) : ''}</div>
 ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(pr.about)}</p></section>` : ''}</div>
 <aside class="proj-side">${verified(pr) ? `<div class="vbox">${ic('badge-check', 20)}<div><b>Проверено платформой</b><small>Архитектор и инженер «Да! Дому» проверили планировку и при необходимости исправили</small></div></div>` : ''}
-<div class="price-box"><small>Эскизный проект</small><b>${pr.price ? Number(pr.price).toLocaleString('ru-RU') + ' ₽' : 'бесплатно'}</b><span class="muted">${pr.license === 'build' ? 'Право построить один дом по эскизу' : 'Эскиз для ознакомления и доработки'}</span></div>
+<div class="price-box"><small>Эскиз: для обсуждения и сравнения</small><b>${pr.price ? Number(pr.price).toLocaleString('ru-RU') + ' ₽' : 'бесплатно'}</b><span class="muted">Эскиз: для обсуждения и сравнения (не для строительства без рабочего проекта)</span></div>
 <a class="btn primary lg full" href="/#project=${esc(pr.id)}">Открыть в конструкторе</a><a class="btn secondary full" href="/#lead">Подобрать подрядчика</a>${ex}</aside></div>
 <section class="more-sec"><h2>Другие проекты</h2><div class="cards">${projects().filter(x => x.id !== pr.id).slice(0, 3).map(projCard).join('')}</div></section>` });
   }
@@ -321,18 +460,20 @@ ${perks}${pr.about ? `<section><h2>О проекте</h2><p class="about">${esc(
       h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${t}</title>`).replace(/(<meta name="description" content=")[^"]*(")/, `$1${d}$2`)
         .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${t}$2`).replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${d}$2`);
       if (r.keywords) h = h.replace('</title>', `</title><meta name="keywords" content="${esc(r.keywords)}">`);
-      if (r.ogImage) h = h.replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${esc(/^https?:/.test(r.ogImage) ? r.ogImage : base(req) + r.ogImage)}$2`);
+      h = h.replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${esc(r.ogImage ? (/^https?:/.test(r.ogImage) ? r.ogImage : base(req) + r.ogImage) : base(req) + '/img/og.jpg')}$2`);
+      if (!/<link rel="canonical"/.test(h)) h = h.replace('</head>', `<link rel="canonical" href="${esc(base(req) + '/')}">` + '</head>');
       if (r.noindex) h = h.replace('</title>', '</title><meta name="robots" content="noindex, follow">');
     }
     // фото на главной — из настроек сайта (медиатека CRM), иначе рендер из конструктора
     if (/^\/media\/[\w.-]+\.(jpe?g|png|webp)$/.test(S.heroImage || '')) h = h.replace('</head>', `<script>window.__HERO=${JSON.stringify({ src: S.heroImage, alt: S.heroAlt || '' }).replace(/</g, '\\u003c')}</script></head>`);
     // тексты главной из CRM («Тексты сайта»)
     const TX = store.texts ? store.texts() : {};
-    if (Object.keys(TX).length) h = h.replace('</head>', `<script>window.__TEXTS=${JSON.stringify(TX).replace(/</g, '\\u003c')}</script></head>`);
+    const TXC = {}; Object.keys(TX).forEach(k => { TXC[k] = CT.cleanText(TX[k]); });
+    if (Object.keys(TXC).length) h = h.replace('</head>', `<script>window.__TEXTS=${JSON.stringify(TXC).replace(/</g, '\\u003c')}</script></head>`);
     h = h.replace('</head>', social(S, false) + '</head>');
     const extra = (S.yandexVerify ? `<meta name="yandex-verification" content="${esc(S.yandexVerify)}">` : '') + (S.gsc ? `<meta name="google-site-verification" content="${esc(S.gsc)}">` : '') + metrika(S);
     // единый телефон из настроек сайта — для шапки конструктора
-    h = h.replace('</head>', `<script>window.__SITE=${JSON.stringify({ phone: S.phone || '' }).replace(/</g, '\\u003c')}</script></head>`);
+    h = h.replace('</head>', `<script>window.__SITE=${JSON.stringify({ phone: S.phone || '', email: S.email || '', city: S.city || '', legal: S.legal || '' }).replace(/</g, '\\u003c')}</script></head>`);
     if (extra) h = h.replace('</head>', extra + '</head>');
     return h;
   }

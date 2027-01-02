@@ -108,7 +108,8 @@ async function lead(req, res) {
   const gErr = await guard(req, d); if (gErr) return send(res, 400, { ok: false, error: gErr });
   // согласие на обработку персональных данных — обязательное (152-ФЗ, ст. 9)
   if (d.agree !== true) return send(res, 400, { ok: false, error: 'Нужно согласие на обработку персональных данных — отметьте галочку у политики' });
-  const a = d.answers || {};
+  const a = d.answers || {}, svc0 = str(a.service, 20);
+  if (svc0 === 'report' && d.share !== true) return send(res, 400, { ok: false, error: 'Для тарифа «Рассылка и отчёт» отметьте согласие на передачу контактов компаниям, которые запросят расчёт' });
   if (!str(a.name) || str(a.phone).replace(/\D/g, '').length < 10) return send(res, 400, { ok: false, error: 'Нужны имя и телефон' });
   const day = new Date().toISOString().slice(2, 10).replace(/-/g, '');
   const id = day + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
@@ -126,9 +127,9 @@ async function lead(req, res) {
   const rec = {
     id, at: new Date().toISOString(), status: 'new', notes: [],
     answers: { city: str(a.city), plot: str(a.plot, 20), slope: str(a.slope, 20), term: str(a.term, 20), cls: str(a.cls, 20), material: str(a.material, 20), partner: str(d.partner || a.partner, 40),
-      name: str(a.name, 100), phone: str(a.phone, 40), time: str(a.time), note: str(a.note, 2000) },
+      name: str(a.name, 100), phone: str(a.phone, 40), time: str(a.time), note: str(a.note, 2000), service: svc0, stage: str(d.stage || a.stage, 80) },
     brief: (d.brief || []).slice(0, 60).map(s => str(s, 400)), changes: (d.changes || []).slice(0, 20).map(s => str(s, 400)),
-    notesAuto: (d.notes || []).slice(0, 30).map(s => str(s, 400)), estimate: d.estimate || null, project: d.project || null, files, dispatch: [],
+    notesAuto: (d.notes || []).slice(0, 30).map(s => str(s, 400)), estimate: d.estimate || null, project: d.project || null, files, dispatch: [], shareContacts: d.share === undefined ? true : d.share === true,
   };
   // рассылка: исполнители города получают анонс без контактов клиента
   const comps = readJSON(companiesFile, []).filter(c => c.status === 'approved' && cityMatch(c, rec.answers.city));

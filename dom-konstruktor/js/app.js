@@ -33,6 +33,7 @@ const app = {
   roomPop(sx, sy) { roomPop(sx, sy); },
   commit(msg) {
     DK.normalize(P);
+    if (DK.track && !window.__dkFirstEditDone) { window.__dkFirstEditDone = true; DK.track('first_edit', { action: String(msg || '') }); }
     const s = JSON.stringify(P);
     if (s !== hist[hi]) { hist.splice(hi + 1); hist.push(s); if (hist.length > 80) hist.shift(); hi = hist.length - 1; }
     save(); refresh(); if (v3 && view !== 'plan') v3.rebuild();
@@ -183,7 +184,9 @@ function refreshInfo() {
     `<div class="tot"><span>Всего помещений</span><span>${DK.fmtA(A.total)} м²</span></div>${A.loggia ? `<div><span>Лоджии</span><span>${DK.fmtA(A.loggia)} м²</span></div>` : ''}${A.outdoor ? `<div><span>Террасы, крыльца, балконы</span><span>${DK.fmtA(A.outdoor)} м²</span></div>` : ''}${A.garage ? `<div><span>Гараж, навес</span><span>${DK.fmtA(A.garage)} м²</span></div>` : ''}<div><span>Площадь застройки</span><span>${DK.fmtA(A.footprint)} м²</span></div>`;
   const et = DK.estimateText(app.p());
   $('#est').innerHTML = `<small>Предварительная оценка стоимости строительства: ${esc(et.inc)}</small><b>${et.range}</b><small>${et.perM2} · ${esc(C.priceNote)}</small>`;
-  $('#checks').innerHTML = DK.checks(app.p()).map(c => `<li class="${c.lv}">${esc(c.txt)}</li>`).join('');
+  const ckList = DK.checks(app.p()); $('#checks').innerHTML = ckList.map(c => `<li class="${c.lv}">${esc(c.txt)}</li>`).join('');
+  const ds = $('#draftStatus'); if (ds) ds.textContent = P.cloudId ? 'Сохранено в вашем кабинете' : 'Черновик в этом браузере';
+  if (DK.workUx) DK.workUx.update({ area: A.total, range: et.range, inc: et.inc, perM2: et.perM2, checks: ckList });
 }
 function varIcon(v) {
   const s = v.walls.map(w => w.axis === 'h' ? `<path d="M3 ${3 + 18 * (w.pos / P.D)}h24" stroke="#b8644a" stroke-width="2.4"/>` : `<path d="M${3 + 24 * (w.pos / P.W)} 3v18" stroke="#b8644a" stroke-width="2.4"/>`).join('');
@@ -439,14 +442,7 @@ function renderDaCard(mode) {
     $('.da-x', c).onclick = () => { daWalkClosed = true; c.hidden = true; };
   }
 }
-function updateDaCard(prevView) {
-  const c = $('#daCard'); if (!c) return;
-  if (view !== 'plan') { c.hidden = true; return; }
-  if (prevView === 'walk' && !daWalkShown) { daWalkShown = true; renderDaCard('walk'); }
-  if (c.dataset.mode === 'walk' && c.dataset.ready === '1') { c.hidden = daWalkClosed; return; }
-  if (daFirstClosed) { c.hidden = true; return; }
-  renderDaCard('first'); c.hidden = false;
-}
+function updateDaCard() { const c = $('#daCard'); if (c) c.hidden = true; }
 function setView(v) {
   if (siteOn && v === 'int') v = 'ext';
   const prevView = view;
@@ -470,6 +466,8 @@ function setView(v) {
   }
   hint();
   updateDaCard(prevView);
+  if (DK.track) DK.track(v === 'walk' ? 'walk_started' : (v !== 'plan' ? 'view3d_opened' : 'plan_opened'), { view: v });
+  if (DK.workUx) DK.workUx.viewChanged(v);
 }
 function setFloor(f) {
   if (f === 'site') {
@@ -616,31 +614,35 @@ function bind() {
   $('[data-close]', $('#sketchDlg')).onclick = () => $('#sketchDlg').close();
   // эскизный проект в PDF — для сохранённых на платформе проектов
   const openSketch = async () => {
-    $('#sketchDlg').showModal(); $('#skSheets').innerHTML = ''; $('#skPdf').disabled = true; $('#skStep').textContent = 'Загружаю 3D…';
+    if (DK.track) DK.track('pdf_preview_opened', { cloud: !!P.cloudId });
+    if (!$('#sketchDlg').open) $('#sketchDlg').showModal(); $('#skSheets').innerHTML = ''; $('#skPdf').disabled = true; $('#skStep').textContent = 'Загружаю 3D…';
     try {
       await DK.loadThree();
       if (!v3) v3 = DK._view = DK.View3D($('#c3d'), app);
       skPages = await DK.makeSketch(P, plan, v3, (t) => { $('#skStep').textContent = t; });
       // выгрузка PDF платная: пока не оплачена — листы с отметкой «Образец», кнопка ведёт к оплате
-      const pid = (DK.Market.sketchId && DK.Market.sketchId()) || P.cloudId, lk = await DK.Market.unlocked(pid, 'ep');
-      skLock = lk && !lk.ok ? lk.x : null; if (!lk) skLock = { none: true };
+      const pid = (DK.Market.sketchId && DK.Market.sketchId()) || P.cloudId || '';
+      let lk = null; try { lk = pid ? await DK.Market.unlocked(pid, 'ep') : null; } catch (e) { lk = null; }
+      skLock = lk && lk.ok ? null : (lk && lk.x ? lk.x : { id: pid || '', title: P.cloudTitle || 'Эскизный проект', mine: !!pid });
       const mark = (c) => { if (!skLock) return c.toDataURL('image/jpeg', 0.85); const t = document.createElement('canvas'); t.width = 1200; t.height = Math.round(1200 * c.height / c.width); const g = t.getContext('2d'); g.drawImage(c, 0, 0, t.width, t.height);
         g.save(); g.translate(t.width / 2, t.height / 2); g.rotate(-0.5); g.font = '700 110px Manrope, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(25,49,123,.16)'; g.fillText('ОБРАЗЕЦ', 0, 0); g.font = '600 34px Manrope, sans-serif'; g.fillText('Да! Дому · выгрузка после оплаты', 0, 60); g.restore(); return t.toDataURL('image/jpeg', 0.8); };
       $('#skSheets').innerHTML = skPages.map((c, i) => `<img src="${mark(c)}" alt="Лист ${i + 1}">`).join('');
       $$('#skSheets img').forEach(im => im.onclick = () => im.classList.toggle('big'));
-      $('#skStep').textContent = `Готово: ${skPages.length} листов` + (skLock ? (skLock.none ? ' — образец; выгрузка PDF — из личного кабинета у сохранённого проекта' : ' — образец; PDF откроется после оплаты') : '');
-      $('#skPdf').textContent = skLock && !skLock.none ? 'Скачать PDF — ' + Number(C.sketchPrice || 3000).toLocaleString('ru-RU') + ' ₽' : 'Скачать PDF'; $('#skPdf').disabled = !!(skLock && skLock.none);
+      const priceTxt = Number(C.sketchPrice || 2990).toLocaleString('ru-RU') + ' ₽';
+      $('#skStep').textContent = skLock ? `Готово: ${skPages.length} листов · просмотр бесплатно с отметкой «Образец»` : `Готово: ${skPages.length} листов · выгрузка PDF открыта`;
+      $('#skPdf').textContent = skLock ? 'Скачать PDF — ' + priceTxt : 'Скачать PDF';
+      $('#skPdf').disabled = false;
     } catch (err) { $('#skStep').textContent = 'Не получилось собрать листы: ' + err.message; }
   };
   app.sketch = openSketch;
-  $('#sketchBtn').onclick = () => {
-    DK.Market.resetSketchId();
-    if (P.cloudId) return openSketch();
-    toast('Эскизный проект в PDF доступен после сохранения проекта на платформе'); DK.Market.openPublish('private');
-  };
+  $('#sketchBtn').onclick = () => { DK.Market.resetSketchId(); openSketch(); };
   $('#skPdf').onclick = async () => {
-    if (skLock && !skLock.none) { $('#sketchDlg').close(); DK.Market.openPay('ep', skLock, () => openSketch()); return; }
-    $('#skPdf').disabled = true; try { await DK.sketchPdf(skPages, 'eskiznyj-proekt.pdf'); } catch (e) { toast('PDF не собрался — проверьте интернет'); } $('#skPdf').disabled = false; };
+    if (skLock) {
+      if (!skLock.id || skLock.mine === false) { $('#sketchDlg').close(); toast('Чтобы выгрузить PDF по вашему проекту, сначала сохраните его в личном кабинете'); DK.Market.openPublish('private'); return; }
+      $('#sketchDlg').close(); DK.Market.openPay('ep', skLock, () => openSketch()); return;
+    }
+    $('#skPdf').disabled = true; try { await DK.sketchPdf(skPages, 'eskiznyj-proekt.pdf'); } catch (e) { toast('PDF не собрался — проверьте интернет'); } $('#skPdf').disabled = false;
+  };
   $('#resetProj').onclick = () => { $('#shapes').scrollIntoView({ block: 'nearest' }); toast('Выберите форму дома — планировка начнётся заново'); };
   // клавиши
   window.addEventListener('keydown', (e) => {
@@ -658,15 +660,27 @@ function bind() {
     if (e.code === 'Escape') { app.setTool('select'); app.select(null); }
   });
   // страницы
-  $$('nav.main button').forEach(b => b.onclick = () => { page(b.dataset.page); if (b.dataset.page === 'home') window.scrollTo({ top: 0, behavior: 'smooth' }); else if (b.dataset.page === 'project') { window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+  $$('nav.main [data-page]').forEach(a => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    const p = a.dataset.page;
+    page(p);
+    if (p === 'home' || p === 'project' || p === 'builders') window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (DK.track) DK.track('home_cta_click', { button: p === 'project' ? 'nav_constructor' : 'nav_' + p });
+  }));
+  $$('[data-open-how]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); if (DK.openHow) DK.openHow(0); }));
+  const hc = $('#hdrCreate'); if (hc) hc.onclick = () => { page('project'); window.scrollTo({ top: 0, behavior: 'smooth' }); if (DK.track) DK.track('home_cta_click', { button: 'header_create' }); };
+  const jcb = $('#joinCabBtn'); if (jcb) jcb.onclick = () => { if (DK.Market.openCabinet) DK.Market.openCabinet('client'); };
   $$('header.top a.logo').forEach(a => a.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); a.classList.remove('yes-pulse'); void a.offsetWidth; a.classList.add('yes-pulse'); clearTimeout(a._yesT); a._yesT = setTimeout(() => a.classList.remove('yes-pulse'), 700); page('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $$('[data-act="lead"]').forEach(b => b.onclick = openLead);
   $$('[data-act="join"]').forEach(b => b.onclick = () => $('#joinDlg').showModal());
-  window.addEventListener('hashchange', () => location.hash ? hashRoute() : page('home', true));
-  $('#ownerLine').textContent = [C.owner.phone, C.owner.email, C.owner.city || 'Работаем по всей России'].filter(Boolean).join(' · ');
-  // единый телефон в шапке: из настроек сайта (CRM), запасной — из js/config.js
-  const tph = $('#topPhone'), topPhone = (window.__SITE && window.__SITE.phone) || C.owner.phone || '';
-  if (tph && topPhone) { tph.textContent = topPhone; tph.href = 'tel:' + topPhone.replace(/[^\d+]/g, ''); tph.hidden = false; }
+  const onRoute = () => { clearTimeout(window.__routeT); window.__routeT = setTimeout(hashRoute, 0); };
+  window.addEventListener('popstate', onRoute);
+  window.addEventListener('hashchange', onRoute);
+  const S0 = window.__SITE || {}, realPhone = (v) => DK.realPhone ? DK.realPhone(v) : String(v || ''), ph = realPhone(S0.phone || C.owner.phone || '');
+  const em0 = S0.email || C.owner.email || '', lg0 = (S0.legal && S0.legal !== 'Служба подбора') ? S0.legal : '';
+  $('#ownerLine').textContent = [lg0, ph, em0, (S0.city || C.owner.city || 'Работаем по всей России')].filter(Boolean).join(' · ');
+  const tph = $('#topPhone'); if (tph && ph) { tph.textContent = ph; tph.href = 'tel:' + ph.replace(/[^\d+]/g, ''); tph.hidden = false; }
   $('#cityList').innerHTML = DK.CITIES.map(c => `<option value="${esc(c)}">`).join('');
   bindLead(); bindCatalog();
 }
@@ -677,21 +691,28 @@ function redo() { if (hi < hist.length - 1) { hi++; P = JSON.parse(hist[hi]); se
 
 function page(id, fromHash) {
   if (id === 'arch') { id = 'builders'; if (location.hash === '#arch') history.replaceState(null, '', location.pathname + location.search + '#builders'); }
-  if (id === 'projects') { // каталог живёт под конструктором во вкладке «3D конструктор»
+  const syncNav = (activeId) => { $$('nav.main [data-page]').forEach(a => { if (a.dataset.page === activeId) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
+  const pushUrl = (hashPart) => { if (fromHash) return; const u = location.pathname + location.search + (hashPart || ''); if (u !== location.pathname + location.search + location.hash) history.pushState({ page: id }, '', u); };
+  if (id === 'projects') {
     $$('main.page').forEach(mm => { mm.hidden = mm.id !== 'page-project'; });
-    $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === 'project' ? 'page' : 'false'));
+    syncNav('');
+    pushUrl('#projects');
     try { DK.Market.renderProjects(); } catch (e) { /* ещё не инициализировался */ }
     if (view === 'plan') { plan.size(); plan.fit(); }
     setTimeout(() => { const c = document.getElementById('catalogSec'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 80);
+    if (DK.track) DK.track('catalog_viewed', {});
     return;
   }
   if (!['home', 'project', 'builders', 'how', 'cab', 'company', 'calc'].includes(id)) id = 'home';
   $$('dialog[open]').forEach(d => { if (d.id !== 'leadDlg') d.close(); });
   $$('main.page').forEach(m => { m.hidden = m.id !== 'page-' + id; });
-  $$('nav.main button').forEach(b => b.setAttribute('aria-current', b.dataset.page === id ? 'page' : 'false'));
-  if (!fromHash) history.replaceState(null, '', location.pathname + location.search + (id === 'home' ? '' : '#' + id));
-  if (id === 'project') { if (view === 'plan') { plan.size(); plan.fit(); updateDaCard(); } else setView(view); } else if (id === 'home') { if (v3) v3.stop(); if (DK.syncHeroCta) DK.syncHeroCta(); }
-  else { if (v3) v3.stop(); if (id === 'projects') DK.Market.renderProjects(); else if (id === 'cab') DK.Market.renderCab(); else if (id === 'company') DK.Company.render(); else { renderLists(); updatePartners(); } }
+  syncNav(id);
+  pushUrl(id === 'home' ? '' : '#' + id);
+  if (id === 'project') { if (view === 'plan') { plan.size(); plan.fit(); updateDaCard(); } else setView(view); }
+  else if (id === 'home') { if (v3) v3.stop(); if (DK.syncHeroCta) DK.syncHeroCta(); }
+  else { if (v3) v3.stop(); if (id === 'cab') DK.Market.renderCab(); else if (id === 'company') DK.Company.render(); else { renderLists(); updatePartners(); } }
+  if (DK.track && id === 'project') DK.track('constructor_opened', { device: window.innerWidth <= 900 ? 'mobile' : 'desktop' });
+  if (DK.workUx) DK.workUx.onPage(id);
 }
 
 /* ---------- раздел «Подрядчики»: каталог или набор партнёров ---------- */
@@ -769,8 +790,8 @@ function bindCatalog() {
     const r = await DK.registerOrg(d);
     if (r.ok) { $('#jMsg').textContent = 'Спасибо! Проверим данные и опубликуем карточку.'; f.reset(); setTimeout(() => $('#joinDlg').close(), 2200); }
     else if (r.offline) {
-      $('#jMsg').innerHTML = 'Сервер недоступен — анкета сохранена файлом, отправьте её нам' + (C.owner.email ? ` на <a href="mailto:${esc(C.owner.email)}">${esc(C.owner.email)}</a>` : '') + '.';
-      download('registraciya.json', 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(d, null, 1)));
+      try { localStorage.setItem('dk-join-draft', JSON.stringify(d)); } catch (e) { /* приватный режим */ }
+      $('#jErr').textContent = 'Нет связи с сервером — данные анкеты сохранены в этом браузере. Нажмите «Отправить» ещё раз, когда появится интернет, ничего скачивать не нужно.';
     } else $('#jErr').textContent = r.error || 'Не получилось отправить, попробуйте позже';
   });
 }
@@ -783,15 +804,28 @@ async function renderLists() {
 /* ---------- анкета ---------- */
 const A = {};
 let step = 0, result = null;
-const STEPS = ['Город и участок', 'Уклон участка', 'Сроки, бюджет, материал', 'Контакты', 'Проверьте заявку', 'Готово'];
+const STEPS = ['Город и участок', 'Уклон участка', 'Сроки и отделка', 'Тариф и контакты', 'Проверьте заявку', 'Готово'];
+let syncSvcUI = () => {};
 function bindLead() {
   $('#lSlope').innerHTML = DK.SLOPES.map(s => `<button type="button" class="opt" data-k="${s.id}">${DK.slopeSvg(s.a)}${esc(s.n)}<small>${esc(s.d)}</small></button>`).join('');
   $('#lTerm').innerHTML = DK.TERMS.map(t => `<button type="button" class="opt" data-k="${t.id}">${esc(t.n)}</button>`).join('');
-  const pick = (el, key) => $$('.opt', el).forEach(b => b.onclick = () => { A[key] = b.dataset.k; seg(el, A[key], 'k'); $('#lErr').textContent = ''; });
-  pick($('#lPlot'), 'plot'); pick($('#lSlope'), 'slope'); pick($('#lTerm'), 'term'); pick($('#lCls'), 'cls'); pick($('#lMat'), 'material'); pick($('#lSvc'), 'service');
   const rub = (v) => Number(v).toLocaleString('ru-RU') + ' ₽';
-  $('#lSvcR').textContent = 'Проект — компаниям вашего города, вам — отчёт о предложениях. ' + rub(C.reportPrice || 2990);
-  $('#lSvcF').textContent = 'Поиск и предварительная проверка компаний, сравнение предложений, графиков и договоров. Данные закрыты до встречи. ' + rub(C.fullPrice || 25870);
+  $('#lSvcRp').textContent = rub(C.reportPrice || 2990); $('#lSvcFp').textContent = rub(C.fullPrice || 25870);
+  $('#lSvcR').textContent = 'Разошлём проект и ТЗ компаниям вашего региона без ваших контактов, соберём расчёты в один отчёт. После отчёта открываем контакты компаниям по запросу — только при вашем отдельном согласии ниже.';
+  $('#lSvcF').textContent = 'Поиск и предварительная проверка компаний, сравнение расчётов, графиков и договоров. Контакты передаются только компаниям, с которыми вы сами подтвердите встречу.';
+  const clearFieldErr = (rootEl) => { $('#lErr').textContent = ''; $$('[aria-invalid="true"]', rootEl || $('#leadForm')).forEach(el => el.removeAttribute('aria-invalid')); };
+  syncFieldClean = () => clearFieldErr();
+  const pick = (el, key) => $$('.opt', el).forEach(b => b.onclick = () => { A[key] = b.dataset.k; seg(el, A[key], 'k'); $('#lErr').textContent = ''; el.removeAttribute('aria-invalid'); if (key === 'service') syncSvcUI(); });
+  pick($('#lPlot'), 'plot'); pick($('#lSlope'), 'slope'); pick($('#lTerm'), 'term'); pick($('#lCls'), 'cls'); pick($('#lMat'), 'material');
+  pick($('#lSvc'), 'service'); pick($('#lSvcTop'), 'service');
+  syncSvcUI = () => {
+    seg($('#lSvc'), A.service, 'k'); seg($('#lSvcTop'), A.service, 'k');
+    const shareWrap = $('#lShareWrap'), isReport = A.service === 'report';
+    if (shareWrap) shareWrap.hidden = !isReport && A.service === 'full';
+    const sh = $('#lShare'); if (sh) sh.disabled = !isReport;
+  };
+  ['lCity', 'lName', 'lPhone', 'lTime', 'lNote'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('input', () => { el.removeAttribute('aria-invalid'); $('#lErr').textContent = ''; }); });
+  ['lAgree', 'lShare'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', () => { el.removeAttribute('aria-invalid'); $('#lErr').textContent = ''; }); });
   $('#lNext').onclick = next; $('#lBack').onclick = () => go(step - 1);
   const lbh = $('#lBackHome'); if (lbh) lbh.onclick = () => { $('#leadDlg').close(); page('project'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const pf = $('#partnerForm'); if (pf) pf.addEventListener('submit', async (e) => {
@@ -809,8 +843,14 @@ function bindLead() {
   renderPartnerBenefits();
   bindCalc();
 }
+let syncFieldClean = () => {};
 function openLead() {
-  go(0); $('#leadDlg').showModal();
+  go(0);
+  const d = $('#leadDlg');
+  if (!d.open) d.showModal();
+  syncSvcUI();
+  setTimeout(() => { const t = $('#leadStepT'); if (t && d.open) t.focus({ preventScroll: true }); }, 30);
+  if (DK.track) DK.track('lead_modal_opened', { hasCity: !!A.city });
 }
 function go(s) {
   step = Math.max(0, Math.min(5, s));
@@ -818,29 +858,62 @@ function go(s) {
   $('#leadProg').innerHTML = STEPS.slice(0, 5).map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
   $('#leadStepT').textContent = (step < 5 ? `Шаг ${step + 1} из 5 · ` : '') + STEPS[step];
   $('#lBack').hidden = step === 0 || step === 5;
+  $('#lNext').hidden = step === 5 ? false : false;
   $('#lNext').textContent = step === 4 ? 'Отправить заявку' : step === 5 ? 'Закрыть' : 'Дальше';
   $('#lNext').disabled = false;
   $('#lErr').textContent = '';
+  if (syncFieldClean) syncFieldClean();
+  const dlg = $('#leadDlg'); if (dlg) dlg.scrollTop = 0;
+  if (dlg && dlg.open) {
+    $('#leadStepT').focus({ preventScroll: true });
+    if (DK.track && step < 5) DK.track('lead_step_viewed', { step: step + 1 });
+  }
+}
+function fieldError(msg, target, labelEl) {
+  $('#lErr').textContent = msg;
+  let el = target;
+  if (el && el.classList && el.classList.contains('opts')) {
+    el.setAttribute('aria-invalid', 'true');
+    const first = el.querySelector('.opt'); if (first) el = first;
+  } else if (el) {
+    el.setAttribute('aria-invalid', 'true');
+  }
+  if (labelEl) labelEl.setAttribute('aria-describedby', 'lErr');
+  if (el && el.focus) el.focus({ preventScroll: false });
+  if (DK.track) DK.track('lead_submit_error', { type: 'validation', step: step + 1, message: msg });
 }
 async function next() {
-  const err = (m) => { $('#lErr').textContent = m; };
-  if (step === 0) { A.city = $('#lCity').value.trim(); if (!A.city) return err('Укажите город'); if (!A.plot) return err('Есть ли участок?'); }
-  if (step === 1 && !A.slope) return err('Выберите уклон или «Не знаю»');
-  if (step === 2 && (!A.term || !A.cls || !A.material)) return err('Выберите срок, бюджет и материал');
+  if (step === 0) {
+    A.city = $('#lCity').value.trim();
+    if (!A.city) return fieldError('Укажите город, где будете строить', $('#lCity'));
+    if (!A.plot) return fieldError('Отметьте, есть ли у вас участок', $('#lPlot'));
+  }
+  if (step === 1 && !A.slope) return fieldError('Выберите уклон участка или вариант «Не знаю»', $('#lSlope'));
+  if (step === 2) {
+    if (!A.term) return fieldError('Выберите срок, когда планируете строить', $('#lTerm'));
+    if (!A.cls) return fieldError('Выберите вариант отделки фасада', $('#lCls'));
+    if (!A.material) return fieldError('Выберите материал стен или «Нет предпочтений»', $('#lMat'));
+  }
   if (step === 3) {
     A.name = $('#lName').value.trim(); A.phone = $('#lPhone').value.trim(); A.time = $('#lTime').value.trim(); A.note = $('#lNote').value.trim();
-    if (!A.name) return err('Как к вам обращаться?');
-    if (A.phone.replace(/\D/g, '').length < 10) return err('Проверьте телефон');
-    if (!A.service) return err('Выберите, как работаем с компаниями');
-    if (!$('#lAgree').checked) return err('Нужно согласие на обработку данных');
+    if (!A.service) return fieldError('Выберите формат помощи: «Рассылка и отчёт» или «Сопровождение выбора»', $('#lSvc'));
+    if (!A.name) return fieldError('Как к вам обращаться? Укажите имя', $('#lName'));
+    if (A.phone.replace(/\D/g, '').length < 10) return fieldError('Проверьте телефон — нужно не меньше 10 цифр', $('#lPhone'));
+    if (!$('#lAgree').checked) return fieldError('Чтобы отправить заявку, нужно согласие на обработку персональных данных', $('#lAgree'));
+    if (A.service === 'report' && !$('#lShare').checked) return fieldError('Для «Рассылки и отчёта» подтвердите согласие на передачу контактов компаниям по запросу (или выберите «Сопровождение выбора»)', $('#lShare'));
     preview(); return go(4);
   }
-  if (step === 4) return submit();
+  if (step === 4) { if (DK.track) DK.track('lead_submit_clicked', {}); return submit(); }
   if (step === 5) { $('#leadDlg').close(); return; }
   go(step + 1);
 }
 function preview() {
   result = DK.applyBrief(P, A);
+  const rub = (v) => Number(v).toLocaleString('ru-RU') + ' ₽';
+  const svcName = A.service === 'full' ? 'Сопровождение выбора строительной компании' : 'Рассылка проекта и отчёт о предложениях';
+  const svcPrice = A.service === 'full' ? (C.fullPrice || 25870) : (C.reportPrice || 2990);
+  const shareTxt = A.service === 'report' ? 'Контакты после отчёта будут открыты только компаниям, запросившим расчёт (с вашего согласия).' : 'Контакты передаются только компаниям, с которыми вы подтвердите встречу.';
+  $('#lSummaryBox').innerHTML = `<div><b>Вы выбрали:</b> ${esc(svcName)} — <b>${esc(rub(svcPrice))}</b></div><div class="muted">Город: ${esc(A.city || '')} · ${shareTxt}</div><div class="muted">Стоимость услуги фиксируется в счёте до начала работ. Отправка заявки сейчас бесплатна и ни к чему не обязывает.</div>`;
   $('#lChanges').innerHTML = (result.ch.length ? result.ch : ['Проект подходит без изменений']).map(t => `<li>${esc(t)}</li>`).join('');
   $('#lNotes').innerHTML = result.notes.map(t => `<li>${esc(t)}</li>`).join(''); $('#lNotesBox').hidden = !result.notes.length;
   const e = result.est;
@@ -857,31 +930,62 @@ function preview() {
   }).catch(() => { /* без 3D — только планы */ });
 }
 async function submit() {
-  const lbl = $('#lNext').textContent; $('#lNext').disabled = true; $('#lNext').textContent = 'Отправляю…';
-  const ans = Object.assign({}, A);
+  const btn = $('#lNext'); if (btn.dataset.busy === '1') return;
+  const lbl = btn.textContent; btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = 'Отправляю…';
+  const ans = Object.assign({}, A, { service: A.service || '' });
   const payload = {
-    answers: ans, agree: !!$('#lAgree').checked, brief: DK.brief(result.p), changes: result.ch, notes: result.notes, estimate: result.est,
+    answers: ans, agree: $('#lAgree').checked, share: $('#lShare').checked, brief: DK.brief(result.p), changes: result.ch, notes: result.notes, estimate: result.est,
     project: result.p, images: result.images, page: location.href, at: new Date().toISOString(), partner: DK.partner ? DK.partner() : '',
   };
-  const r = await DK.sendLead(payload);
-  // отказ проверки (капча, лимит) — остаёмся на шаге, человек может отправить ещё раз
-  if (r.error) { toast(r.error); $('#lNext').disabled = false; $('#lNext').textContent = lbl; return; }
+  let r;
+  try { r = await DK.sendLead(payload); } catch (er) { r = { ok: false, offline: true }; }
+  delete btn.dataset.busy; btn.disabled = false; btn.textContent = lbl;
+  if (r.error) {
+    $('#lErr').textContent = r.error; toast(r.error);
+    if (DK.track) DK.track('lead_submit_error', { type: 'server', message: r.error });
+    return;
+  }
   if ($('#lApply').checked) { P = result.p; sel = null; app.commit('Проект скорректирован'); plan.fit(); }
   const box = $('#lDone');
-  if (r.ok) box.innerHTML = `<b>Заявка № ${esc(r.id)} принята</b><p>Перезвоним${A.time ? ' (' + esc(A.time) + ')' : ' в рабочее время'}, уточним детали и подготовим техзадание на расчёт. Проект сохранён — можно продолжать править.</p>`;
-  else {
-    box.innerHTML = `<b>Сервер заявок недоступен</b><p>Заявка с планами сохранена файлом — отправьте его нам${C.owner.phone ? ' или позвоните: ' + esc(C.owner.phone) : ''}${C.owner.email ? ', почта: <a href="mailto:' + esc(C.owner.email) + '">' + esc(C.owner.email) + '</a>' : ''}.</p>`;
-    download('zayavka-dom.json', 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload)));
+  if (r.ok) {
+    box.innerHTML = `<b>Заявка № ${esc(r.id)} принята</b><p>Перезвоним${A.time ? ' (' + esc(A.time) + ')' : ' в рабочее время'}, уточним детали и подготовим техзадание на расчёт. Проект сохранён в этом браузере — можно продолжать править.</p>`;
+    if (DK.track) DK.track('lead_submitted_success', { service: A.service || '', offline: false });
+  } else {
+    const S1 = window.__SITE || {}, ph1 = DK.realPhone ? DK.realPhone(S1.phone) : S1.phone, em1 = S1.email || C.owner.email || '';
+    const contactLinks = (ph1 ? ` или позвоните по номеру <a href="tel:${esc(String(ph1).replace(/[^\d+]/g, ''))}">${esc(ph1)}</a>` : '') + (em1 ? ` или напишите на <a href="mailto:${esc(em1)}">${esc(em1)}</a>` : '');
+    box.innerHTML = `<b>Нет связи с сервером</b><p>Заявка сохранена в этом браузере — ничего скачивать не нужно. Нажмите «Повторить отправку», когда появится интернет${contactLinks}.</p><div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="lRetrySend">Повторить отправку</button></div>`;
+    $('#lRetrySend').onclick = () => { go(4); submit(); };
+    if (DK.track) DK.track('lead_submit_error', { type: 'offline' });
   }
   go(5);
 }
 
 /* ---------- запуск ---------- */
 DK.goPage = (id) => page(id);
+DK.openLead = openLead;
 DK.toast = toast;
 DK.appApi = {
   project: () => P,
   view: () => view,
+  planPreview(f) { const fl = DK.floorsOf(P), fid = fl.includes(f) ? f : fl[0]; return plan.toImage(fid, { width: 1200, numbers: DK.roomNumbers(P) }); },
+  async exteriorPreview() {
+    await DK.loadThree();
+    if (!v3) v3 = DK._view = DK.View3D($('#c3d'), app);
+    await v3.show('exterior', DK.floorsOf(P)[0], { cut: opts.cut, furn: opts.furn, refit: true });
+    await new Promise(r => setTimeout(r, 350));
+    const d = v3.shot();
+    v3.stop();
+    return d;
+  },
+  async rawSketchCanvases() {
+    await DK.loadThree();
+    if (!v3) v3 = DK._view = DK.View3D($('#c3d'), app);
+    const copy = JSON.parse(JSON.stringify(P)); copy.site = null;
+    return DK.makeSketch(copy, plan, v3, () => {});
+  },
+  exportDXFCurrent() { return DK.exportDXF(P, { name: P.cloudTitle || 'Жилой дом', dimOuter: true, dimInner: true }); },
+  setView: (v) => setView(v),
+  sketchBtn: () => { DK.Market.resetSketchId(); openSketch(); },
   // снимок текущего 3D-вида для визуализации: JPEG до 1600 px по ширине
   shot3d() { if (!v3 || view === 'plan') return null; const src = $('#c3d'), k = Math.min(1, 1600 / src.width), c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); v3.shot(); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return { data: c.toDataURL('image/jpeg', 0.88), kind: view === 'ext' ? 'ext' : 'int', w: c.width, h: c.height }; },
   sketch: () => app.sketch(),
@@ -926,12 +1030,15 @@ requestAnimationFrame(() => { plan.size(); plan.fit(); app.setTool('select'); })
 // ссылки с публичных страниц: #lead — анкета подбора, #join — регистрация исполнителя, #company — кабинет компании
 function hashRoute() {
   const h = location.hash.slice(1);
-  if (h === 'lead') { history.replaceState(null, '', location.pathname); openLead(); }
-  else if (h === 'join') { history.replaceState(null, '', location.pathname); $('#joinDlg').showModal(); }
+  if (h === 'lead') { history.replaceState(null, '', location.pathname + location.search); openLead(); }
+  else if (h === 'join') { history.replaceState(null, '', location.pathname + location.search); $('#joinDlg').showModal(); }
   else if (h === 'company') DK.Market.openCabinet('company');
+  else if (h === 'how') { if (DK.openHow) DK.openHow(0); else page('how', true); }
   else if (h.startsWith('project=')) { page('projects', true); DK.Market.openProject(h.slice(8)); }
   else if (h.startsWith('view=')) openViewer(h.slice(5));
+  else if (h === 'catalogSec' || h === 'projects') page('projects', true);
   else if (h) page(h, true);
+  else page('home', true);
 }
 if (location.hash) hashRoute();
 })();

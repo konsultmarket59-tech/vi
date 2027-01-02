@@ -2,6 +2,7 @@
    Подключается из server.js; хранит данные в data/runtime (users.json, sessions.json, projects/<id>/, docs/<user>/). */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const PUB = require('./project-public.js');
 
 module.exports = function market(ctx) {
   const { send, body, readJSON, writeJSON, str, tg, DATA, limited, TG_OWNER, ADMIN_KEY, PUBLIC_URL, quality } = ctx;
@@ -148,7 +149,8 @@ module.exports = function market(ctx) {
       }
       if (p === '/api/projects' && M === 'GET') {
         const all = users(), q = (url.searchParams.get('q') || '').toLowerCase();
-        let list = allProjects().filter(x => x.status === 'published').map(x => card(x, all)).filter(x => !q || (x.title + ' ' + x.about).toLowerCase().includes(q));
+        const uName = Object.fromEntries(all.map(u => [u.id, u.name]));
+        let list = allProjects().filter(x => PUB.isPublicProject(x, uName[x.owner])).map(x => card(x, all)).filter(x => !q || (x.title + ' ' + x.about).toLowerCase().includes(q));
         const sort = url.searchParams.get('sort');
         list.sort(sort === 'new' ? (a, b) => b.at.localeCompare(a.at) : sort === 'price' ? (a, b) => a.price - b.price : (a, b) => (b.rating.avg * Math.min(1, b.rating.n / 3)) - (a.rating.avg * Math.min(1, a.rating.n / 3)) || b.at.localeCompare(a.at));
         // проверенные платформой и поднятые модератором — сверху при любой сортировке

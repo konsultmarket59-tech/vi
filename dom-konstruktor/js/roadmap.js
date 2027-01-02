@@ -213,8 +213,8 @@ function init() {
     </div>
     <div class="rm-notes" id="rmNotes"></div>
     <div class="rm-akr-box" id="rmAkrBox">
-      <div><span style="font-size:13px;color:#3B4150">Ставка АКР в выбранном регионе</span><div><b id="rmAkrRate">—</b> <span style="font-size:13px;color:#3B4150" id="rmAkrRng"></span></div><small id="rmAkrCost"></small></div>
-      <a class="btn primary" href="#finConsult">Получить расчёт АКР по моему проекту</a>
+      <div><span style="font-size:13px;color:#3B4150">Ставка проекта в выбранном регионе</span><div><b id="rmAkrRate">—</b> <span style="font-size:13px;color:#3B4150" id="rmAkrRng"></span></div><small id="rmAkrCost"></small></div>
+      <a class="btn primary" href="#finConsult">Рассчитать проектирование для моего дома</a>
     </div>
   </div>`;
 
@@ -280,36 +280,7 @@ function init() {
   if (finRegion) finRegion.addEventListener('change', () => { region.value = finRegion.value; render(); });
   render();
 
-  // Финальная форма консультации по спеку
-  const form = document.getElementById('finForm');
-  if (form) form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const err = document.getElementById('finErr'), ok = document.getElementById('finOk');
-    err.textContent = ''; ok.hidden = true;
-    const fd = new FormData(form);
-    const name = String(fd.get('name') || '').trim(), phone = String(fd.get('phone') || '').trim();
-    if (!name || phone.replace(/\D/g, '').length < 10) { err.textContent = 'Укажите имя и телефон'; return; }
-    if (!fd.get('agree')) { err.textContent = 'Нужно согласие с политикой'; return; }
-    const btn = form.querySelector('[type=submit]'); btn.disabled = true; const lbl = btn.textContent; btn.textContent = 'Отправляем…';
-    try {
-      const g = window.DK && DK.guard ? await DK.guard.data(form) : { ft: '', website: '' };
-      const reg = findReg(String(fd.get('region') || '')) || findReg('Пермский край');
-      const stage = String(fd.get('stage') || '');
-      const comment = String(fd.get('comment') || '').trim();
-      const brief = [
-        'Бесплатная консультация (страница Услуги): этап — ' + stage,
-        'Регион: ' + reg.n + ' · ставка АКР по региону ' + rub(reg.rate) + '/м²',
-        comment ? 'Комментарий: ' + comment : '',
-      ].filter(Boolean);
-      const res = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers: { name, phone, city: reg.n, note: comment }, brief, stage, images: { plans: [] }, agree: true, ft: g.ft, website: fd.get('website') || '', mca: g.mca, mcs: g.mcs, captcha: g.captcha }) });
-      const j = await res.json();
-      if (!j.ok) throw new Error(j.error || 'Ошибка отправки');
-      ok.hidden = false; ok.textContent = 'Спасибо! Заявка № ' + j.id + ' принята — менеджер свяжется для бесплатной консультации.';
-      form.querySelectorAll('input[type="text"],input[type="tel"],textarea').forEach(i => i.value = '');
-    } catch (er) { err.textContent = er.message || 'Ошибка отправки'; }
-    btn.disabled = false; btn.textContent = lbl;
-  });
+  // Форму #finForm на «Услугах» обрабатывает js/service-forms.js
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { compute };

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Собирает конструктор в один HTML-файл: все скрипты внутри, three.js и шрифты — с CDN.
-Файл открывается двойным щелчком, без сервера (заявки и проекты в этом режиме сохраняются файлом).
+Файл открывается двойным щелчком, без сервера (черновики проектов и заявок хранятся локально в браузере).
 
     python3 build_single.py [выходной.html]
 """
@@ -19,6 +19,8 @@ def build() -> str:
         return '<script>\n' + src + '\n</script>'
 
     html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
+    # в одном файле источник изображений — встроенный JPG; webp <source> убираем
+    html = re.sub(r'<source[^>]*type="image/webp"[^>]*>', '', html)
     # файл без сервера: шрифты — с Google Fonts, three.js и jsPDF — с CDN (запасные адреса в коде)
     # токены бренда — внутрь файла, шрифты Manrope и Inter — с Google Fonts; логотип и иконки сайта — data:-адресами
     import base64
@@ -28,6 +30,13 @@ def build() -> str:
     for f, t in [('brand/logo-horizontal.svg', 'image/svg+xml'), ('brand/mark.svg', 'image/svg+xml'), ('brand/favicon-32.png', 'image/png'), ('brand/apple-touch-icon.png', 'image/png'), ('brand/img/hero-house.jpg', 'image/jpeg'), ('brand/img/hero-house-1000.jpg', 'image/jpeg')]:
         data = '"data:' + t + ';base64,' + base64.b64encode((ROOT / f).read_bytes()).decode() + '"'
         html = re.sub(r'"' + re.escape(f) + r'(?:\?v=\d+)?"', lambda m: data, html)
+    # образцы листов в окне покупки — внутрь файла, чтобы работали без сервера
+    ep = {}
+    for n in ['1', '2', '3', '4', '5', '6', 'cad']:
+        raw = (ROOT / "brand" / "img" / "ep" / (n + ".jpg")).read_bytes()
+        ep[n] = 'data:image/jpeg;base64,' + base64.b64encode(raw).decode()
+    import json as _json
+    html = html.replace('</head>', '<script>window.__EP_IMG=' + _json.dumps(ep, separators=(',', ':')) + ';</script></head>', 1)
     return html
 
 

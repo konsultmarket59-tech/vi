@@ -93,7 +93,7 @@ module.exports = function crm(ctx) {
     // полное сопровождение (и прежний тариф «контакты закрыты»): данные клиента — только компании, с которой он готов встретиться (выбрана для сделки);
     // рассылка и отчёт: после отчёта менеджер раскрывает данные компаниям по их запросу (shareWith)
     const a = l.answers || {}, c = l.client || {}, closed = a.service === 'full' || a.service === 'closed';
-    const shared = closed ? (l.deal || []).includes(cid) : (l.shareWith || []).includes(cid);
+    const shared = closed ? (l.deal || []).includes(cid) : (l.shareContacts !== false && (l.shareWith || []).includes(cid));
     return { id: l.id, at: l.at, city: c.city || a.city, area: l.estimate && l.estimate.area, cls: a.cls, material: a.material, term: a.term, plot: a.plot, slope: a.slope,
       brief: l.brief || [], tz: l.tz || [], changes: l.changes || [], files: l.files || [], project: l.project || null, range: l.estimate ? [l.estimate.from, l.estimate.to] : null,
       grade: grade(l), leadPrice: leadPrice(l), myBid: (l.bids || []).find(b => b.company === cid) || null, rows: BID_ROWS, deal: (l.deal || []).includes(cid),

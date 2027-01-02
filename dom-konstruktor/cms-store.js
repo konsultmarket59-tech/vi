@@ -66,7 +66,8 @@ module.exports = function cmsStore(DATA, C, CFG) {
   function remove(p) { const st = read(); if (defaults()[p]) throw new Error('Исходную страницу удалить нельзя — снимите с публикации или сбросьте правки'); delete st.pages[p]; write(st); }
   function reset(p) { const st = read(); delete st.pages[p]; write(st); return get(p); }
   const SITE_KEYS = ['phone', 'email', 'city', 'address', 'legal', 'inn', 'hours', 'vk', 'telegram', 'whatsapp', 'max', 'youtube', 'dzen', 'metrika', 'gsc', 'yandexVerify', 'footerNote', 'heroImage', 'heroAlt', 'socialPopup', 'socialTitle', 'socialText', 'socialDelay'];
-  function site() { const s = read().site || {}; return Object.assign({ phone: OWNER.phone || '', email: OWNER.email || '', city: OWNER.city || 'Работаем по всей России', legal: OWNER.name || BRAND }, s); }
+  const { realPhone } = require('./js/clean-text.js');
+  function site() { const s = read().site || {}; const o = Object.assign({ phone: OWNER.phone || '', email: OWNER.email || '', city: OWNER.city || 'Работаем по всей России', legal: OWNER.name || BRAND, inn: OWNER.inn || '' }, s); o.phone = realPhone(o.phone); return o; }
   function saveSite(d) { const st = read(); st.site = {}; SITE_KEYS.forEach(k => { if (d[k] != null) st.site[k] = String(d[k]).slice(0, 500); }); write(st); return site(); }
   // тексты сайта из реестра js/texts.js: { ключ: текст }; пустой — значит текст по умолчанию
   function texts() { return read().texts || {}; }

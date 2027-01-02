@@ -1267,7 +1267,7 @@ function starter() {
     wet: { x: 400, y: 400, w: 4600, h: 4410 },
     stair: { type: 'L', x: 5000, y: 5400, w: 1900, l: 3600, rot: 2 },
     roof: { type: 'gable', pitch: 30, ridge: 'long' },
-    style: 'white', facade: null,
+    style: 'american', facade: null,
     levels: { b: emptyLevel(), f1, f2, f3: emptyLevel() },
   });
 }
